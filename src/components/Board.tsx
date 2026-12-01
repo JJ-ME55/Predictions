@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useGameday } from "@/hooks/useGameday";
 import { WalletBar, short } from "./WalletBar";
 import { TotalsBar } from "./Totals";
@@ -28,7 +29,15 @@ export function Board() {
             Every sports position a wallet holds, next to the score. Buy, sell and claim from the card. Built on Jupiter Prediction markets on Solana.
           </p>
         </div>
-        <WalletBar owner={owner} onOwner={setOwner} />
+        <div className="flex flex-col items-end gap-2">
+          <Link
+            href="/chaos"
+            className="inline-flex h-9 items-center gap-2 rounded-lg border border-live/60 bg-live-dim px-3 text-sm font-semibold text-live hover:bg-live/25"
+          >
+            <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-live" /> Chaos mode →
+          </Link>
+          <WalletBar owner={owner} onOwner={setOwner} />
+        </div>
       </header>
 
       {!owner ? (

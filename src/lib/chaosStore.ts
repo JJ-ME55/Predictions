@@ -1,0 +1,88 @@
+// Chaos session state: stake, cap, armed flag, league filter and every pick made.
+// External store (useSyncExternalStore) persisted to localStorage so a reload keeps the session.
+import { DEFAULT_CAP, type Pick, type Stake } from "./chaos";
+
+export interface ChaosSession {
+  stake: Stake;
+  cap: number;
+  armed: boolean;
+  allSports: boolean;
+  picks: Pick[];
+  /** Event ids swiped away (any direction) this session, so they do not come back. */
+  seen: string[];
+}
+
+const KEY = "gameday.chaos.v1";
+const EMPTY: ChaosSession = { stake: 5, cap: DEFAULT_CAP, armed: false, allSports: false, picks: [], seen: [] };
+
+let state: ChaosSession | undefined;
+const listeners = new Set<() => void>();
+
+function read(): ChaosSession {
+  if (typeof window === "undefined") return EMPTY;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return EMPTY;
+    const j = JSON.parse(raw) as Partial<ChaosSession>;
+    // Never reload armed: every session starts safe.
+    return { ...EMPTY, ...j, armed: false, picks: j.picks ?? [], seen: j.seen ?? [] };
+  } catch {
+    return EMPTY;
+  }
+}
+
+export function getSession(): ChaosSession {
+  if (state === undefined) state = read();
+  return state;
+}
+export const getServerSession = (): ChaosSession => EMPTY;
+
+function commit(next: ChaosSession) {
+  state = next;
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify({ ...next, seen: next.seen.slice(-300) }));
+    } catch {
+      /* quota: in-memory only */
+    }
+  }
+  for (const l of listeners) l();
+}
+
+export function update(patch: Partial<ChaosSession> | ((s: ChaosSession) => Partial<ChaosSession>)) {
+  const cur = getSession();
+  commit({ ...cur, ...(typeof patch === "function" ? patch(cur) : patch) });
+}
+
+export function addPick(p: Pick) {
+  update((s) => ({ picks: [p, ...s.picks], seen: [...s.seen, p.eventId] }));
+}
+
+export function patchPick(id: string, patch: Partial<Pick>) {
+  update((s) => ({ picks: s.picks.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+}
+
+export function markSeen(eventId: string) {
+  update((s) => (s.seen.includes(eventId) ? {} : { seen: [...s.seen, eventId] }));
+}
+
+/** Forget swiped-away cards so the deck refills. Picks are kept. */
+export function resetDeck() {
+  update({ seen: [] });
+}
+
+export function clearSession() {
+  commit({ ...EMPTY });
+}
+
+export function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+/** Dollars already committed this session (live and demo, failed excluded). */
+export function spent(s: ChaosSession): number {
+  return s.picks.reduce((t, p) => (p.status === "failed" ? t : t + p.stake), 0);
+}
