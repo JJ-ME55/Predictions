@@ -1,0 +1,109 @@
+"use client";
+
+import { useMemo } from "react";
+import { useQuery, useQueries } from "@tanstack/react-query";
+import type { GameScore, Position, PredictionEvent } from "@/lib/types";
+import { groupByGame, leaguesHeld, totals } from "@/lib/gameday";
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url);
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}));
+    throw new Error(body?.message ?? body?.error ?? `HTTP ${r.status}`);
+  }
+  return r.json();
+}
+
+export function usePositions(owner: string | null) {
+  return useQuery({
+    queryKey: ["positions", owner],
+    queryFn: () => getJson<{ data: Position[] }>(`/api/positions?owner=${owner}`).then((d) => d.data),
+    enabled: !!owner,
+    refetchInterval: 30_000,
+    staleTime: 15_000,
+  });
+}
+
+export function useScores(eventIds: string[]) {
+  const key = eventIds.slice().sort().join(",");
+  return useQuery({
+    queryKey: ["scores", key],
+    queryFn: async () => {
+      const d = await getJson<{ data: GameScore[] }>(`/api/scores?eventIds=${key}`);
+      const map: Record<string, GameScore> = {};
+      for (const s of d.data ?? []) map[s.eventId] = s;
+      return map;
+    },
+    enabled: eventIds.length > 0,
+    refetchInterval: 15_000,
+    staleTime: 8_000,
+  });
+}
+
+/** Everything the board needs, derived from one wallet. */
+export function useGameday(owner: string | null) {
+  const positions = usePositions(owner);
+  const sportsEventIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of positions.data ?? []) {
+      if (p.eventMetadata?.category === "sports" && !p.claimed) ids.add(p.eventId);
+    }
+    return [...ids];
+  }, [positions.data]);
+  const scores = useScores(sportsEventIds);
+
+  const board = useMemo(() => {
+    if (!positions.data) return null;
+    const { games, other } = groupByGame(positions.data, scores.data ?? {});
+    return { games, other, totals: totals(games), leagues: leaguesHeld(games) };
+  }, [positions.data, scores.data]);
+
+  return { positions, scores, board };
+}
+
+/** Discovery: live and upcoming events in the leagues the wallet already follows. */
+export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
+  const subs = leagues.slice(0, 3);
+  const queries = useQueries({
+    queries: subs.flatMap((sub) =>
+      (["live", "upcoming"] as const).map((filter) => ({
+        queryKey: ["events", sub, filter],
+        queryFn: () => getJson<{ data: PredictionEvent[] }>(`/api/events?subcategory=${sub}&filter=${filter}`).then((d) => d.data ?? []),
+        staleTime: 60_000,
+        refetchInterval: 90_000,
+      })),
+    ),
+  });
+  return useMemo(() => {
+    // Per league: live first, then soonest kickoff; then round-robin so every league shows.
+    const byLeague = new Map<string, PredictionEvent[]>();
+    const seen = new Set<string>();
+    for (const q of queries) {
+      for (const e of q.data ?? []) {
+        if (heldEventIds.has(e.eventId) || seen.has(e.eventId) || !e.beginAt) continue;
+        seen.add(e.eventId);
+        const list = byLeague.get(e.subcategory) ?? [];
+        list.push(e);
+        byLeague.set(e.subcategory, list);
+      }
+    }
+    for (const list of byLeague.values()) {
+      list.sort((a, b) => Number(b.isLive) - Number(a.isLive) || Number(a.beginAt) - Number(b.beginAt));
+    }
+    const out: PredictionEvent[] = [];
+    const lists = subs.map((s) => byLeague.get(s) ?? []);
+    for (let i = 0; out.length < 12 && lists.some((l) => l.length > i); i++) {
+      for (const l of lists) if (l[i]) out.push(l[i]);
+    }
+    return { events: out.slice(0, 12), loading: queries.some((q) => q.isPending) };
+  }, [queries, heldEventIds, subs]);
+}
+
+export function useEventMarkets(eventId: string | null) {
+  return useQuery({
+    queryKey: ["event", eventId],
+    queryFn: () => getJson<PredictionEvent>(`/api/event/${eventId}`),
+    enabled: !!eventId,
+    staleTime: 30_000,
+  });
+}
