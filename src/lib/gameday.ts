@@ -14,8 +14,8 @@ export interface GameGroup {
   positions: Position[];
   exposure: number; // cost basis of unresolved positions, $
   value: number; // current mark value of unresolved positions, $
-  pnl: number; // unrealised on unresolved positions, $
-  maxPayout: number; // if every unresolved side wins, $
+  pnl: number; // unrealised after fees on unresolved positions, $
+  bestCase: number; // largest payout one outcome of this game can produce, $
   claimable: number; // settled and payable now, $
 }
 
@@ -25,7 +25,7 @@ export interface Totals {
   exposure: number;
   value: number;
   pnl: number;
-  maxPayout: number;
+  bestCase: number;
   claimable: number;
 }
 
@@ -55,11 +55,31 @@ export function deriveStatus(
   if (allResolved) return "final";
   const allClosed = positions.every((p) => p.marketMetadata?.status !== "open");
   if (score?.ended || allClosed) return "resolving";
-  if (score?.live || eventIsLive) return "live";
+  if (score?.live) return "live";
   if (beginAt != null && beginAt > nowSec) return "upcoming";
-  // Started per schedule but no score feed: treat as live if within 4h of kickoff.
-  if (beginAt != null && nowSec - beginAt < 4 * 3600) return "live";
+  // Jupiter's isLive flag can stick for days on suspended games, so without a live
+  // score feed only trust it inside a plausible game window after kickoff.
+  const sinceKickoff = beginAt != null ? nowSec - beginAt : null;
+  if (sinceKickoff != null && sinceKickoff < MAX_GAME_SECONDS && (eventIsLive || sinceKickoff < 4 * 3600)) return "live";
   return "open";
+}
+
+const MAX_GAME_SECONDS = 6 * 3600;
+
+/**
+ * Best single-outcome payout for one game. YES positions on different markets of
+ * the same event are mutually exclusive (only one champion, one winner), so count
+ * the largest YES payout plus every NO payout, which can all pay together.
+ */
+export function bestCasePayout(open: Position[]): number {
+  let bestYes = 0;
+  let nos = 0;
+  for (const p of open) {
+    const pay = usd(p.payoutUsd);
+    if (p.isYes) bestYes = Math.max(bestYes, pay);
+    else nos += pay;
+  }
+  return bestYes + nos;
 }
 
 export function groupByGame(
@@ -89,8 +109,8 @@ export function groupByGame(
     const open = ps.filter((p) => p.marketMetadata?.result == null);
     const exposure = open.reduce((s, p) => s + usd(p.sizeUsd), 0);
     const value = open.reduce((s, p) => s + usd(p.valueUsd ?? p.sizeUsd), 0);
-    const pnl = open.reduce((s, p) => s + usd(p.pnlUsd), 0);
-    const maxPayout = open.reduce((s, p) => s + usd(p.payoutUsd), 0);
+    const pnl = open.reduce((s, p) => s + usd(p.pnlUsdAfterFees ?? p.pnlUsd), 0);
+    const bestCase = bestCasePayout(open);
     const claimable = ps.filter((p) => p.claimable).reduce((s, p) => s + usd(p.payoutUsd), 0);
     games.push({
       eventId,
@@ -103,7 +123,7 @@ export function groupByGame(
       exposure,
       value,
       pnl,
-      maxPayout,
+      bestCase,
       claimable,
     });
   }
@@ -125,10 +145,10 @@ export function totals(games: GameGroup[]): Totals {
       exposure: t.exposure + g.exposure,
       value: t.value + g.value,
       pnl: t.pnl + g.pnl,
-      maxPayout: t.maxPayout + g.maxPayout,
+      bestCase: t.bestCase + g.bestCase,
       claimable: t.claimable + g.claimable,
     }),
-    { games: 0, live: 0, exposure: 0, value: 0, pnl: 0, maxPayout: 0, claimable: 0 },
+    { games: 0, live: 0, exposure: 0, value: 0, pnl: 0, bestCase: 0, claimable: 0 },
   );
 }
 

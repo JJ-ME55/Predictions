@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deriveStatus, groupByGame, isSportsPosition, sideLabel, totals } from "./gameday";
+import { bestCasePayout, deriveStatus, groupByGame, isSportsPosition, sideLabel, totals } from "./gameday";
 import type { GameScore, Position } from "./types";
 
 function pos(over: Partial<Position> & { eventId: string }): Position {
@@ -70,8 +70,8 @@ test("sports vs other split and money sums", () => {
   assert.equal(other.length, 1);
   assert.equal(games[0].exposure, 10);
   assert.equal(games[0].value, 12);
-  assert.equal(games[0].pnl, 2);
-  assert.equal(games[0].maxPayout, 20);
+  assert.equal(games[0].pnl, 1.8); // after fees
+  assert.equal(games[0].bestCase, 10); // two YES on one game: only one can pay
   assert.equal(totals(games).games, 1);
   const won = pos({ eventId: "E3", claimable: true });
   won.marketMetadata = { ...won.marketMetadata, result: "yes", status: "closed" };
@@ -95,13 +95,32 @@ test("status derivation", () => {
   assert.equal(deriveStatus(p, null, now + 3600, false, now), "upcoming");
   assert.equal(deriveStatus(p, null, now - 600, false, now), "live");
   assert.equal(deriveStatus(p, null, now - 5 * 3600, false, now), "open");
+  // Jupiter's isLive flag sticks on suspended games: a 20h-old "live" event is not live.
+  assert.equal(deriveStatus(p, null, now - 20 * 3600, true, now), "open");
+  assert.equal(deriveStatus(p, null, now - 5 * 3600, true, now), "live");
+});
+
+test("best case counts one YES per game plus every NO", () => {
+  const yesA = pos({ eventId: "E", isYes: true, payoutUsd: "100000000" });
+  const yesB = pos({ eventId: "E", isYes: true, payoutUsd: "70000000" });
+  const yesC = pos({ eventId: "E", isYes: true, payoutUsd: "30000000" });
+  const noD = pos({ eventId: "E", isYes: false, payoutUsd: "20000000" });
+  assert.equal(bestCasePayout([yesA, yesB, yesC, noD]), 120);
+  const { games } = groupByGame([yesA, yesB, yesC, noD], {}, 1000);
+  assert.equal(games[0].bestCase, 120);
+  assert.equal(totals(games).bestCase, 120);
+});
+
+test("pnl is after fees", () => {
+  const p = pos({ eventId: "E", pnlUsd: "1000000", pnlUsdAfterFees: "900000" });
+  assert.equal(groupByGame([p], {}, 1000).games[0].pnl, 0.9);
 });
 
 test("ordering: live first, then upcoming by kickoff, final last", () => {
   const now = 1_000_000;
   const a = pos({ eventId: "UP2" }); a.eventMetadata.beginAt = String(now + 7200);
   const b = pos({ eventId: "UP1" }); b.eventMetadata.beginAt = String(now + 600);
-  const c = pos({ eventId: "LIVE" }); c.eventMetadata.isLive = true;
+  const c = pos({ eventId: "LIVE" }); c.eventMetadata.isLive = true; c.eventMetadata.beginAt = String(now - 600);
   const d = pos({ eventId: "FIN" }); d.marketMetadata = { ...d.marketMetadata, result: "yes" };
   const { games } = groupByGame([a, b, c, d], {}, now);
   assert.deepEqual(games.map((g) => g.eventId), ["LIVE", "UP1", "UP2", "FIN"]);

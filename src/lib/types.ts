@@ -132,6 +132,7 @@ export interface Position {
   pnlUsd: MicroUsd;
   pnlUsdPercent: number;
   pnlUsdAfterFees: MicroUsd;
+  pnlUsdAfterFeesPercent?: number;
   payoutUsd: MicroUsd;
   claimable: boolean;
   claimed: boolean;

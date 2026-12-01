@@ -33,12 +33,11 @@ export function TradeModal() {
   const me = publicKey?.toBase58() ?? null;
   const wrongWallet = !!req && req.kind !== "buy" && me !== null && me !== owner;
 
+  // Every change of request discards whatever the previous one was doing.
   // Sells and claims build immediately; buys wait for an amount.
   useEffect(() => {
-    if (!req) {
-      t.reset();
-      return;
-    }
+    t.reset();
+    if (!req) return;
     if (req.kind === "sell") t.build("/api/trade/close", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey });
     if (req.kind === "claim") t.build("/api/trade/claim", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -76,7 +75,7 @@ export function TradeModal() {
           </p>
         ) : (
           <>
-            {req.kind === "buy" && (t.step === "idle" || t.step === "error") ? (
+            {req.kind === "buy" && (t.step === "idle" || (t.step === "error" && !t.signed)) ? (
               <form
                 className="mt-4 flex items-end gap-2"
                 onSubmit={(e) => {

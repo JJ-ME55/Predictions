@@ -38,9 +38,10 @@ interface State {
   signature: string | null;
   fill: string | null; // created | partiallyfilled | filled | failed
   error: string | null;
+  signed: boolean; // once true, this built tx must never be signed again
 }
 
-const initial: State = { step: "idle", built: null, signature: null, fill: null, error: null };
+const initial: State = { step: "idle", built: null, signature: null, fill: null, error: null, signed: false };
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -63,26 +64,36 @@ export function useTrade() {
   const qc = useQueryClient();
   const [s, set] = useState<State>(initial);
   const cancelled = useRef(false);
+  // Every build or reset bumps this; a build result only lands if it is still the latest.
+  const seq = useRef(0);
 
   const reset = useCallback(() => {
     cancelled.current = true;
+    seq.current += 1;
     set(initial);
   }, []);
 
   const build = useCallback(async (url: string, body: unknown) => {
     cancelled.current = false;
+    const mine = ++seq.current;
     set({ ...initial, step: "building" });
     try {
       const built = await post<BuiltTx>(url, body);
+      if (mine !== seq.current) return; // dialog changed while the quote was in flight
       if (!built.transaction) throw new Error(built.message ?? "No transaction returned (already settled?)");
       set({ ...initial, step: "review", built });
     } catch (e) {
+      if (mine !== seq.current) return;
       set({ ...initial, step: "error", error: (e as Error).message });
     }
   }, []);
 
   const signAndSend = useCallback(async () => {
     const built = s.built;
+    if (s.signed) {
+      set((p) => ({ ...p, step: "error", error: "This order was already signed. Check your wallet history before placing it again." }));
+      return;
+    }
     if (!built || !publicKey || !signTransaction) {
       set((p) => ({ ...p, step: "error", error: "Connect the owning wallet to sign." }));
       return;
@@ -96,7 +107,7 @@ export function useTrade() {
       set((p) => ({ ...p, step: "signing" }));
       const tx = VersionedTransaction.deserialize(b64.decode(built.transaction));
       const signed = await signTransaction(tx);
-      set((p) => ({ ...p, step: "submitting" }));
+      set((p) => ({ ...p, step: "submitting", signed: true }));
       const res = await post<{ status: string; signature: string | null; error: string | null }>("/api/trade/execute", {
         signedTransaction: b64.encode(signed.serialize()),
         context: built.execution?.context,
@@ -125,9 +136,14 @@ export function useTrade() {
       qc.invalidateQueries({ queryKey: ["positions"] });
     } catch (e) {
       const msg = (e as Error).message ?? String(e);
-      set((p) => ({ ...p, step: "error", error: /reject|denied|cancel/i.test(msg) ? "Signature rejected in wallet." : msg }));
+      set((p) => {
+        if (/reject|denied|cancel/i.test(msg)) return { ...p, step: "error", signed: false, error: "Signature rejected in wallet." };
+        // Signed but not confirmed: the transaction may still land. Never offer a re-sign.
+        const note = p.signed ? " You already signed this order; check your wallet history or Solscan before trying again." : "";
+        return { ...p, step: "error", error: msg + note };
+      });
     }
-  }, [s.built, publicKey, signTransaction, qc]);
+  }, [s.built, s.signed, publicKey, signTransaction, qc]);
 
   return { ...s, build, signAndSend, reset, me: publicKey?.toBase58() ?? null };
 }

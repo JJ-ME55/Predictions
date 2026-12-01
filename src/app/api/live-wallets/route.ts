@@ -6,6 +6,7 @@ interface Trade {
   eventId: string;
   eventTitle: string;
   timestamp: number;
+  action: "buy" | "sell" | string;
 }
 
 export async function GET() {
@@ -17,7 +18,8 @@ export async function GET() {
   const liveIds = new Set(((live.body as { data?: { eventId: string }[] }).data ?? []).map((e) => e.eventId));
   const seen = new Map<string, { ownerPubkey: string; eventTitle: string; trades: number }>();
   for (const t of (trades.body as { data?: Trade[] }).data ?? []) {
-    if (!liveIds.has(t.eventId)) continue;
+    // A sell may have closed the position, so only buys count as "holding a live game".
+    if (!liveIds.has(t.eventId) || t.action !== "buy") continue;
     const cur = seen.get(t.ownerPubkey);
     if (cur) cur.trades += 1;
     else seen.set(t.ownerPubkey, { ownerPubkey: t.ownerPubkey, eventTitle: t.eventTitle, trades: 1 });

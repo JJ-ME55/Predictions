@@ -33,7 +33,7 @@ export function Board() {
 
       {!owner ? (
         <div className="rounded-xl border border-dashed border-line-strong px-6 py-14 text-center text-dim">
-          Connect a wallet or pick a leaderboard wallet to see its board.
+          Connect a wallet, paste an address, or pick a fan in a live game to see their board.
         </div>
       ) : positions.isPending ? (
         <div className="rounded-xl border border-line px-6 py-14 text-center text-dim">Loading positions for {short(owner)}…</div>

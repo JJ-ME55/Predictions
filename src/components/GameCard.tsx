@@ -43,12 +43,17 @@ function StatusPill({ g }: { g: GameGroup }) {
   if (g.status === "final") {
     return <span className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-dim">Final</span>;
   }
-  return <span className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-dim">Open</span>;
+  return (
+    <span className="rounded-full border border-line px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-dim" title="Market is open but no live score feed; may be suspended or postponed">
+      Open · no live feed
+    </span>
+  );
 }
 
 function Row({ p }: { p: Position }) {
   const { side, what } = sideLabel(p);
-  const pnl = Number(p.pnlUsd) / 1e6;
+  const pnl = Number(p.pnlUsdAfterFees ?? p.pnlUsd) / 1e6;
+  const pnlPct = p.pnlUsdAfterFeesPercent ?? p.pnlUsdPercent;
   const resolved = p.marketMetadata?.result;
   const won = resolved != null && ((resolved === "yes") === p.isYes);
   return (
@@ -66,7 +71,7 @@ function Row({ p }: { p: Position }) {
       </span>
       <span className={`num text-right text-sm ${resolved ? (won ? "text-win" : "text-loss") : pnl > 0 ? "text-win" : pnl < 0 ? "text-loss" : "text-dim"}`}>
         {resolved ? (won ? "WON" : "LOST") : fmtUsd(pnl, { sign: true })}
-        <span className="ml-1 text-[11px] text-mute">{resolved ? "" : fmtPct(p.pnlUsdPercent)}</span>
+        <span className="ml-1 text-[11px] text-mute">{resolved ? "" : fmtPct(pnlPct)}</span>
       </span>
       <span className="num col-start-2 col-span-2 flex flex-wrap items-center gap-x-1.5 text-[11px] text-mute">
         <span>
@@ -160,7 +165,17 @@ export function GameCard({ g }: { g: GameGroup }) {
       </ul>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5">
         <span className="num text-xs text-dim">
-          {g.claimable > 0 ? <span className="text-win">{fmtUsd(g.claimable)} claimable</span> : <>{fmtUsd(g.exposure)} at risk · <span className={g.pnl >= 0 ? "text-win" : "text-loss"}>{fmtUsd(g.pnl, { sign: true })}</span> · pays up to {fmtUsd(g.maxPayout)}</>}
+          {g.claimable > 0 ? (
+            <span className="text-win">{fmtUsd(g.claimable)} claimable</span>
+          ) : (
+            <>
+              now <span className={g.pnl >= 0 ? "text-win" : "text-loss"}>{fmtUsd(g.pnl, { sign: true })}</span>
+              <span className="mx-1.5">·</span>
+              best <span className="text-win">{fmtUsd(g.bestCase - g.exposure, { sign: true })}</span>
+              <span className="mx-1.5">·</span>
+              worst <span className="text-loss">{fmtUsd(-g.exposure, { sign: true })}</span>
+            </>
+          )}
         </span>
         <button onClick={() => setOpen((v) => !v)} className="text-xs text-dim underline-offset-2 hover:text-fg hover:underline">
           {open ? "Hide" : "More on this game"}

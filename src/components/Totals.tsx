@@ -18,8 +18,9 @@ export function TotalsBar({ t }: { t: T }) {
       <Stat label="Live now" value={`${t.live}`} tone={t.live > 0 ? "live" : undefined} />
       <Stat label="At risk" value={fmtUsd(t.exposure)} />
       <Stat label="Mark value" value={fmtUsd(t.value)} />
-      <Stat label="Unrealised" value={fmtUsd(t.pnl, { sign: true })} tone={t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : undefined} />
-      <Stat label="If all win" value={fmtUsd(t.maxPayout)} />
+      <Stat label="Unrealised, after fees" value={fmtUsd(t.pnl, { sign: true })} tone={t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : undefined} />
+      <Stat label="Best case" value={fmtUsd(t.bestCase - t.exposure, { sign: true })} tone="win" />
+      <Stat label="Worst case" value={fmtUsd(-t.exposure, { sign: true })} tone={t.exposure > 0 ? "loss" : undefined} />
       {t.claimable > 0 ? <Stat label="Claimable" value={fmtUsd(t.claimable)} tone="win" /> : null}
     </div>
   );
