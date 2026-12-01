@@ -16,12 +16,13 @@ function getQueryClient() {
   return browserQueryClient;
 }
 
-const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC ?? "https://api.mainnet-beta.solana.com";
+const RPC = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.mainnet-beta.solana.com";
+const WS = process.env.NEXT_PUBLIC_SOLANA_WS || undefined;
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={getQueryClient()}>
-      <ConnectionProvider endpoint={RPC}>
+      <ConnectionProvider endpoint={RPC} config={{ wsEndpoint: WS, commitment: "confirmed" }}>
         {/* Wallet Standard wallets (Phantom, Solflare, Backpack) self-register; no adapters needed. */}
         <WalletProvider wallets={[]} autoConnect>
           <WalletModalProvider>{children}</WalletModalProvider>

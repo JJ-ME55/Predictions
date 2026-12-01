@@ -3,7 +3,7 @@
 import "server-only";
 
 const BASE = process.env.JUP_PREDICTION_BASE ?? "https://api.jup.ag/prediction/v1";
-const API_KEY = process.env.JUP_API_KEY;
+const API_KEY = process.env.JUP_API_KEY || undefined;
 
 type Entry = { expires: number; body: unknown; status: number; stale?: boolean };
 const cache = new Map<string, Entry>();
