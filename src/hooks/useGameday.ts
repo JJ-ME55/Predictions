@@ -81,9 +81,9 @@ export function useGameday(owner: string | null) {
   return { positions, scores, board };
 }
 
-/** Discovery: live and upcoming events in the leagues the wallet already follows. */
+/** Discovery: live and upcoming events in the given leagues, live first, soonest to end on top. */
 export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
-  const subs = leagues.slice(0, 3);
+  const subs = leagues.slice(0, 5);
   const queries = useQueries({
     queries: subs.flatMap((sub) =>
       (["live", "upcoming"] as const).map((filter) => ({
@@ -94,29 +94,26 @@ export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
       })),
     ),
   });
-  return useMemo(() => {
-    // Per league: live first, then soonest kickoff; then round-robin so every league shows.
-    const byLeague = new Map<string, PredictionEvent[]>();
+  const events = useMemo(() => {
     const seen = new Set<string>();
+    const out: PredictionEvent[] = [];
     for (const q of queries) {
       for (const e of q.data ?? []) {
         if (heldEventIds.has(e.eventId) || seen.has(e.eventId) || !e.beginAt) continue;
         seen.add(e.eventId);
-        const list = byLeague.get(e.subcategory) ?? [];
-        list.push(e);
-        byLeague.set(e.subcategory, list);
+        out.push(e);
       }
     }
-    for (const list of byLeague.values()) {
-      list.sort((a, b) => Number(b.isLive) - Number(a.isLive) || Number(a.beginAt) - Number(b.beginAt));
-    }
-    const out: PredictionEvent[] = [];
-    const lists = subs.map((s) => byLeague.get(s) ?? []);
-    for (let i = 0; out.length < 12 && lists.some((l) => l.length > i); i++) {
-      for (const l of lists) if (l[i]) out.push(l[i]);
-    }
-    return { events: out.slice(0, 12), loading: queries.some((q) => q.isPending) };
-  }, [queries, heldEventIds, subs]);
+    const close = (e: PredictionEvent) => {
+      const v = e.metadata.closeTime;
+      const n = typeof v === "number" ? v : Number(v) || Date.parse(String(v)) / 1000;
+      return Number.isFinite(n) ? n : Infinity;
+    };
+    out.sort((a, b) => Number(b.isLive) - Number(a.isLive) || close(a) - close(b) || Number(a.beginAt) - Number(b.beginAt));
+    return out.slice(0, 24);
+  }, [queries, heldEventIds]);
+  const scores = useScores(events.filter((e) => e.isLive).map((e) => e.eventId));
+  return { events, scores: scores.data ?? {}, loading: queries.some((q) => q.isPending) };
 }
 
 export function useEventMarkets(eventId: string | null) {

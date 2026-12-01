@@ -10,6 +10,7 @@ import { RelatedStrip } from "./RelatedStrip";
 import { TradeModal } from "./TradeModal";
 import { fmtUsd } from "@/lib/money";
 import { getOwner, getServerOwner, setOwner, subscribe } from "@/lib/ownerStore";
+import { FEED_LEAGUES } from "@/lib/chaos";
 
 export function Board() {
   const owner = useSyncExternalStore(subscribe, getOwner, getServerOwner);
@@ -41,9 +42,12 @@ export function Board() {
       </header>
 
       {!owner ? (
-        <div className="rounded-xl border border-dashed border-line-strong px-6 py-14 text-center text-dim">
-          Connect a wallet, paste an address, or pick a fan in a live game to see their board.
-        </div>
+        <>
+          <RelatedStrip leagues={[...FEED_LEAGUES]} held={held} title="On now" />
+          <p className="mt-6 rounded-xl border border-dashed border-line px-5 py-4 text-center text-xs text-mute">
+            Connect a wallet, paste an address, or pick a fan in a live game to see positions next to the score.
+          </p>
+        </>
       ) : positions.isPending ? (
         <div className="rounded-xl border border-line px-6 py-14 text-center text-dim">Loading positions for {short(owner)}…</div>
       ) : positions.error && !board ? (
@@ -74,8 +78,8 @@ export function Board() {
           </div>
 
           {board.games.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-line-strong px-6 py-12 text-center text-dim">
-              No open sports positions in this wallet.
+            <div className="mt-6 rounded-xl border border-dashed border-line px-6 py-6 text-center text-sm text-dim">
+              No open sports positions in this wallet yet. Pick a side below or try Chaos mode.
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -85,7 +89,7 @@ export function Board() {
             </div>
           )}
 
-          <RelatedStrip leagues={board.leagues} held={held} />
+          <RelatedStrip leagues={board.leagues.length ? board.leagues : [...FEED_LEAGUES]} held={held} title={board.leagues.length ? undefined : "On now"} />
 
           {board.other.length > 0 ? (
             <details className="mt-8 rounded-xl border border-line bg-raised px-4 py-3">
