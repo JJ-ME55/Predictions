@@ -50,6 +50,7 @@ export function SwipeCard({
   onSwipe,
   onDraw,
   onStake,
+  onSettings,
   interactive,
   armedLive,
   nudge,
@@ -60,6 +61,7 @@ export function SwipeCard({
   onSwipe: (dir: Dir) => void;
   onDraw: () => void;
   onStake: (s: Stake) => void;
+  onSettings: () => void;
   interactive: boolean;
   /** True when a swipe will spend real USDC. Changes the overlay wording. */
   armedLive: boolean;
@@ -278,7 +280,9 @@ export function SwipeCard({
         <span className="display text-sm">
           Game <span className="opacity-80">Day</span>
         </span>
-        <span className="num text-white/70">{armedLive ? "real money" : "demo"}</span>
+        <button onClick={onSettings} className="num rounded-full border border-white/30 px-2.5 py-0.5 text-white/90 hover:bg-white/10">
+          {armedLive ? "real money" : "demo"} · settings
+        </button>
       </div>
     </div>
   );

@@ -259,3 +259,55 @@ export function mult(price: number): string {
   const m = 1 / price;
   return `${m >= 10 ? m.toFixed(0) : m.toFixed(1)}x`;
 }
+
+// ---------------------------------------------------------------------------
+// Combo slip: several picks that only pay if every leg wins.
+
+export interface SlipLeg {
+  marketId: string;
+  eventId: string;
+  title: string;
+  side: string;
+  abbr: string | null;
+  color: string | null;
+  /** Buy price in dollars at the time the leg was added. */
+  price: number;
+  league: string;
+}
+
+export const MAX_LEGS = 10;
+
+export function legFrom(card: Card, s: Side): SlipLeg {
+  return { marketId: s.marketId, eventId: card.eventId, title: card.title, side: s.name, abbr: s.abbr, color: s.color, price: s.price, league: card.league };
+}
+
+/** Add a leg; a second pick on the same game replaces the first. Caps at MAX_LEGS. */
+export function addLeg(slip: SlipLeg[], leg: SlipLeg): SlipLeg[] {
+  const rest = slip.filter((l) => l.eventId !== leg.eventId);
+  if (rest.length >= MAX_LEGS) return slip;
+  return [...rest, leg];
+}
+
+/**
+ * Rough payout if every leg wins, before Jupiter's own pricing: stake divided by the
+ * product of the leg prices. The real number comes from the quote.
+ */
+export function estimateCombo(slip: SlipLeg[], stake: number): number {
+  if (slip.length === 0) return 0;
+  return slip.reduce((v, l) => (l.price > 0 ? v / l.price : 0), stake);
+}
+
+/** A placed (or demo) combo, kept in the session. */
+export interface ComboRecord {
+  id: string;
+  at: number;
+  legs: SlipLeg[];
+  stake: number;
+  /** Quoted payout if all legs win (estimate for demo). */
+  payout: number;
+  mode: "demo" | "live";
+  status?: "quoting" | "signing" | "submitting" | "placed" | "failed";
+  signature?: string | null;
+  error?: string | null;
+  orderId?: string | null;
+}

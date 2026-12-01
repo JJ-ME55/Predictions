@@ -1,6 +1,6 @@
 // Chaos session state: stake, cap, armed flag, league filter and every pick made.
 // External store (useSyncExternalStore) persisted to localStorage so a reload keeps the session.
-import { DEFAULT_CAP, FEED_LEAGUES, type Pick, type Stake } from "./chaos";
+import { addLeg, DEFAULT_CAP, FEED_LEAGUES, type ComboRecord, type Pick, type SlipLeg, type Stake } from "./chaos";
 
 export interface ChaosSession {
   stake: Stake;
@@ -13,10 +13,14 @@ export interface ChaosSession {
   picks: Pick[];
   /** Event ids swiped away (any direction) this session, so they do not come back. */
   seen: string[];
+  /** Combo mode: swipes add legs to the slip instead of placing single orders. */
+  comboMode: boolean;
+  slip: SlipLeg[];
+  combos: ComboRecord[];
 }
 
 const KEY = "gameday.chaos.v1";
-const EMPTY: ChaosSession = { stake: 5, cap: DEFAULT_CAP, armed: false, allSports: false, leagues: [...FEED_LEAGUES], picks: [], seen: [] };
+const EMPTY: ChaosSession = { stake: 5, cap: DEFAULT_CAP, armed: false, allSports: false, leagues: [...FEED_LEAGUES], picks: [], seen: [], comboMode: false, slip: [], combos: [] };
 
 let state: ChaosSession | undefined;
 const listeners = new Set<() => void>();
@@ -28,7 +32,7 @@ function read(): ChaosSession {
     if (!raw) return EMPTY;
     const j = JSON.parse(raw) as Partial<ChaosSession>;
     // Never reload armed: every session starts safe.
-    return { ...EMPTY, ...j, armed: false, picks: j.picks ?? [], seen: j.seen ?? [], leagues: j.leagues?.length ? j.leagues : [...FEED_LEAGUES] };
+    return { ...EMPTY, ...j, armed: false, picks: j.picks ?? [], seen: j.seen ?? [], leagues: j.leagues?.length ? j.leagues : [...FEED_LEAGUES], slip: j.slip ?? [], combos: j.combos ?? [], comboMode: !!j.comboMode };
   } catch {
     return EMPTY;
   }
@@ -96,4 +100,24 @@ export function toggleLeague(id: string) {
     const next = has ? s.leagues.filter((l) => l !== id) : [...s.leagues, id];
     return { leagues: next, allSports: false };
   });
+}
+
+export function addSlipLeg(leg: SlipLeg) {
+  update((s) => ({ slip: addLeg(s.slip, leg), seen: s.seen.includes(leg.eventId) ? s.seen : [...s.seen, leg.eventId] }));
+}
+
+export function removeSlipLeg(marketId: string) {
+  update((s) => ({ slip: s.slip.filter((l) => l.marketId !== marketId) }));
+}
+
+export function clearSlip() {
+  update({ slip: [] });
+}
+
+export function addCombo(c: ComboRecord) {
+  update((s) => ({ combos: [c, ...s.combos], slip: [] }));
+}
+
+export function patchCombo(id: string, patch: Partial<ComboRecord>) {
+  update((s) => ({ combos: s.combos.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
 }

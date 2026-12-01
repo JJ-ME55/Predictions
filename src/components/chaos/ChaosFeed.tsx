@@ -4,17 +4,18 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useChaos } from "@/hooks/useChaos";
 import { useSwipeOrders } from "@/hooks/useSwipeOrders";
-import { FEED_LEAGUES, LEAGUE_META, makePick, sessionTotals, type Card, type Side } from "@/lib/chaos";
-import { addPick, markSeen, resetDeck, spent, toggleLeague, update } from "@/lib/chaosStore";
+import { estimateCombo, FEED_LEAGUES, LEAGUE_META, legFrom, makePick, sessionTotals, type Card, type Side } from "@/lib/chaos";
+import { addPick, addSlipLeg, markSeen, resetDeck, spent, toggleLeague, update } from "@/lib/chaosStore";
 import { fmtUsd } from "@/lib/money";
 import { SwipeCard, type Dir } from "./SwipeCard";
 import { StakeSheet } from "./StakeSheet";
 import { SessionDrawer } from "./SessionDrawer";
+import { ComboSheet } from "./ComboSheet";
 
 export function ChaosFeed() {
   const { session, deck, scores, prices, liveCount, loading, error } = useChaos();
   const { place, canTrade, me } = useSwipeOrders();
-  const [sheet, setSheet] = useState<"stake" | "session" | "leagues" | null>(null);
+  const [sheet, setSheet] = useState<"stake" | "session" | "leagues" | "combo" | null>(null);
   const [nudge, setNudge] = useState<Dir | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -31,6 +32,12 @@ export function ChaosFeed() {
 
   const pick = useCallback(
     (card: Card, side: Side) => {
+      if (session.comboMode) {
+        addSlipLeg(legFrom(card, side));
+        const n = session.slip.filter((l) => l.eventId !== card.eventId).length + 1;
+        say(`${side.abbr ?? side.name} added · ${n} ${n === 1 ? "leg" : "legs"}`);
+        return true;
+      }
       if (capped) {
         say(`Session cap ${fmtUsd(session.cap)} reached`);
         return false;
@@ -40,7 +47,7 @@ export function ChaosFeed() {
       say(`${live ? "Buying" : "Picked"} ${side.abbr ?? side.name} · ${fmtUsd(session.stake)} → ${fmtUsd(side.payoutFor(session.stake))}`);
       return true;
     },
-    [capped, live, place, session.cap, session.stake, say],
+    [capped, live, place, session.cap, session.stake, session.comboMode, session.slip, say],
   );
 
   // Called after the card has animated out.
@@ -106,10 +113,13 @@ export function ChaosFeed() {
             {t.picks} · {fmtUsd(t.pnl, { sign: true })}
           </button>
           <button
-            onClick={() => setSheet("stake")}
-            className={`num h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold ${live ? "border-loss bg-loss/15 text-loss" : "border-line-strong bg-raised text-fg"}`}
+            onClick={() => update({ comboMode: !session.comboMode })}
+            className={`num h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold ${
+              session.comboMode ? "border-live bg-live-dim text-live" : "border-line-strong bg-raised text-fg"
+            }`}
+            title="Combo mode: swipes build a slip instead of placing single bets"
           >
-            {fmtUsd(session.stake)} {live ? "LIVE" : "demo"}
+            Combo{session.comboMode && session.slip.length ? ` · ${session.slip.length}` : ""}
           </button>
           <Link
             href="/"
@@ -166,6 +176,7 @@ export function ChaosFeed() {
                     onSwipe={onSwipe}
                     onDraw={onDraw}
                     onStake={(v) => update({ stake: v })}
+                    onSettings={() => setSheet("stake")}
                     interactive={depth === 0}
                     armedLive={live}
                     nudge={depth === 0 ? nudge : null}
@@ -181,6 +192,38 @@ export function ChaosFeed() {
           </div>
         ) : null}
       </section>
+
+      {session.comboMode ? (
+        <button
+          onClick={() => setSheet("combo")}
+          className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl border border-live/60 bg-live-dim px-4 py-2.5 text-left"
+        >
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="num shrink-0 text-[11px] font-semibold uppercase tracking-wider text-live">Slip</span>
+            {session.slip.length === 0 ? (
+              <span className="truncate text-xs text-dim">swipe to add legs</span>
+            ) : (
+              <span className="flex min-w-0 gap-1 overflow-hidden">
+                {session.slip.map((l) => (
+                  <span key={l.marketId} className="num shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: l.color ?? "#2563eb" }}>
+                    {l.abbr ?? l.side}
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+          <span className="num shrink-0 text-xs text-fg">
+            {session.slip.length >= 2 ? (
+              <>
+                {fmtUsd(session.stake)} → <span className="font-semibold text-win">~{fmtUsd(estimateCombo(session.slip, session.stake))}</span>
+              </>
+            ) : (
+              <span className="text-mute">{session.slip.length === 1 ? "1 more leg" : ""}</span>
+            )}{" "}
+            ›
+          </span>
+        </button>
+      ) : null}
 
       <footer className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-6 pb-5 pt-1">
         <button
@@ -254,6 +297,7 @@ export function ChaosFeed() {
           </div>
         </div>
       ) : null}
+      {sheet === "combo" ? <ComboSheet session={session} onClose={() => setSheet(null)} /> : null}
       {sheet === "stake" ? <StakeSheet session={session} canTrade={canTrade} onClose={() => setSheet(null)} /> : null}
       {sheet === "session" ? <SessionDrawer session={session} prices={prices} me={me} onClose={() => setSheet(null)} /> : null}
     </main>

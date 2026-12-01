@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildDeck, cardFor, makePick, mult, sessionTotals, whenLabel, type Pick } from "./chaos";
+import { addLeg, buildDeck, cardFor, estimateCombo, legFrom, makePick, mult, sessionTotals, whenLabel, type Pick } from "./chaos";
 import type { Market, PredictionEvent } from "./types";
 
 function mkt(title: string, buyYes: number, over: Partial<Market> = {}): Market {
@@ -130,4 +130,19 @@ test("mult reads like a bookie multiplier", () => {
   assert.equal(mult(0.5), "2.0x");
   assert.equal(mult(0.08), "13x");
   assert.equal(mult(0), "\u2014");
+});
+
+test("combo slip: one leg per game, estimate multiplies the odds", () => {
+  const a = cardFor(ev("A", { markets: [mkt("Hawks", 400000), mkt("Heat", 610000)] }))!;
+  const b = cardFor(ev("B", { markets: [mkt("Hawks", 500000), mkt("Heat", 520000)] }))!;
+  let slip = addLeg([], legFrom(a, a.left));
+  slip = addLeg(slip, legFrom(b, b.right));
+  assert.equal(slip.length, 2);
+  // Picking the other side of game A replaces the first leg rather than adding a third.
+  slip = addLeg(slip, legFrom(a, a.right));
+  assert.equal(slip.length, 2);
+  assert.equal(slip.find((l) => l.eventId === "A")?.side, "Heat");
+  // $5 at 0.61 and 0.52: 5 / 0.61 / 0.52
+  assert.ok(Math.abs(estimateCombo(slip, 5) - 5 / 0.61 / 0.52) < 1e-9);
+  assert.equal(estimateCombo([], 5), 0);
 });

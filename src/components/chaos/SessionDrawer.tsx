@@ -62,7 +62,36 @@ export function SessionDrawer({
         </header>
 
         <ul className="flex-1 divide-y divide-line overflow-y-auto px-5">
-          {session.picks.length === 0 ? <li className="py-8 text-center text-sm text-mute">No picks yet. Swipe a card.</li> : null}
+          {session.combos.map((c) => (
+            <li key={c.id} className="py-2.5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex min-w-0 flex-wrap items-center gap-1">
+                  <span className="num mr-1 text-[10px] font-semibold uppercase tracking-wider text-live">Combo</span>
+                  {c.legs.map((l) => (
+                    <span key={l.marketId} className="num rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: l.color ?? "#2563eb" }}>
+                      {l.abbr ?? l.side}
+                    </span>
+                  ))}
+                </span>
+                <span className="num shrink-0 text-right">
+                  <div className="text-win">{fmtUsd(c.payout)}</div>
+                  <div className="text-[11px] text-mute">{c.mode === "demo" ? "demo" : c.status === "failed" ? c.error ?? "failed" : "placed"}</div>
+                </span>
+              </div>
+              <div className="num mt-0.5 text-[11px] text-mute">
+                {fmtUsd(c.stake)} · all {c.legs.length} must win
+                {c.signature ? (
+                  <>
+                    {" · "}
+                    <a className="underline" href={`https://solscan.io/tx/${c.signature}`} target="_blank" rel="noreferrer">
+                      tx
+                    </a>
+                  </>
+                ) : null}
+              </div>
+            </li>
+          ))}
+          {session.picks.length === 0 && session.combos.length === 0 ? <li className="py-8 text-center text-sm text-mute">No picks yet. Swipe a card.</li> : null}
           {session.picks.map((p) => {
             const s = status(p);
             const px = prices.get(p.marketId) ?? p.price;
