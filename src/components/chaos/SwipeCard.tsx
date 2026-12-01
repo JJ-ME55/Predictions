@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE } from "react";
 import type React from "react";
 import type { Card } from "@/lib/chaos";
-import { crestUrl, leagueMeta, whenLabel } from "@/lib/chaos";
+import { crestUrl, leagueMeta, mult, STAKES, whenLabel, type Stake } from "@/lib/chaos";
 import type { GameScore } from "@/lib/types";
 import { fmtUsd } from "@/lib/money";
 
@@ -49,6 +49,7 @@ export function SwipeCard({
   stake,
   onSwipe,
   onDraw,
+  onStake,
   interactive,
   armedLive,
   nudge,
@@ -58,6 +59,7 @@ export function SwipeCard({
   stake: number;
   onSwipe: (dir: Dir) => void;
   onDraw: () => void;
+  onStake: (s: Stake) => void;
   interactive: boolean;
   /** True when a swipe will spend real USDC. Changes the overlay wording. */
   armedLive: boolean;
@@ -116,7 +118,6 @@ export function SwipeCard({
   const strength = Math.min(1, Math.max(Math.abs(drag.x) / COMMIT_PX, -drag.y / COMMIT_UP_PX));
   const shown = leaving ?? lean;
 
-  const verb = armedLive ? "betting" : "picking";
   const focus = shown === "left" ? card.left : shown === "right" ? card.right : null;
   const when = card.isLive
     ? score?.period
@@ -185,22 +186,21 @@ export function SwipeCard({
           <h3 className="display relative mt-2 text-center text-2xl font-bold leading-tight">{card.title}</h3>
           {score?.score ? <div className="num mt-1 text-center text-lg font-semibold text-[#111]">{score.score}</div> : null}
 
-          <div className="relative flex flex-1 flex-col items-center justify-center gap-2 py-4 text-center text-xl leading-[2.2] text-[#3a4452] [text-shadow:0_0_14px_#fff,0_0_6px_#fff] sm:text-2xl">
+          <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center text-xl leading-[2.2] text-[#3a4452] [text-shadow:0_0_14px_#fff,0_0_6px_#fff] sm:text-2xl">
             <div>
-              You&apos;re {verb} that{" "}
               {focus ? (
-                <Pill on color={focus.color}>
-                  {focus.abbr ?? focus.name}
-                </Pill>
+                <>
+                  <Pill on color={focus.color}>
+                    {focus.abbr ?? focus.name}
+                  </Pill>{" "}
+                  to win
+                </>
               ) : (
                 <>
                   <Pill color={card.left.color}>← {card.left.abbr ?? card.left.name}</Pill> or{" "}
-                  <Pill color={card.right.color}>{card.right.abbr ?? card.right.name} →</Pill>
+                  <Pill color={card.right.color}>{card.right.abbr ?? card.right.name} →</Pill> to win
                 </>
               )}
-            </div>
-            <div>
-              will <Pill on={!!focus}>win</Pill>
             </div>
             <div>
               <Pill>{when}</Pill>
@@ -220,7 +220,7 @@ export function SwipeCard({
           <table className="num w-full text-sm">
             <thead>
               <tr className="text-[11px] uppercase tracking-wider text-[#8a8f98]">
-                <th className="w-1/3 pb-1 text-left font-medium"></th>
+                <th className="w-1/4 pb-1 text-left font-medium"></th>
                 <th className="pb-1 text-right font-semibold" style={{ color: shown === "left" ? (card.left.color ?? "#111") : "#8a8f98" }}>
                   {card.left.abbr ?? card.left.name}
                 </th>
@@ -231,14 +231,13 @@ export function SwipeCard({
             </thead>
             <tbody>
               <tr>
-                <td className="py-0.5 text-[#8a8f98]">Chance</td>
-                <td className="py-0.5 text-right font-semibold">{Math.round(card.left.price * 100)}%</td>
-                <td className="py-0.5 text-right font-semibold">{Math.round(card.right.price * 100)}%</td>
-              </tr>
-              <tr>
-                <td className="py-0.5 text-[#8a8f98]">Cost</td>
-                <td className="py-0.5 text-right font-semibold">{fmtUsd(stake)}</td>
-                <td className="py-0.5 text-right font-semibold">{fmtUsd(stake)}</td>
+                <td className="py-0.5 text-[#8a8f98]">Price</td>
+                <td className="py-0.5 text-right font-semibold">
+                  {Math.round(card.left.price * 100)}¢ <span className="text-[#8a8f98]">{mult(card.left.price)}</span>
+                </td>
+                <td className="py-0.5 text-right font-semibold">
+                  {Math.round(card.right.price * 100)}¢ <span className="text-[#8a8f98]">{mult(card.right.price)}</span>
+                </td>
               </tr>
               <tr>
                 <td className="py-0.5 text-[#8a8f98]">Pays</td>
@@ -247,15 +246,31 @@ export function SwipeCard({
               </tr>
             </tbody>
           </table>
-          {card.draw ? (
-            <button
-              onClick={onDraw}
-              disabled={!interactive}
-              className="num mt-3 w-full rounded-full border border-[#e5e7eb] py-1.5 text-xs text-[#55606e] hover:bg-[#f3f4f6] disabled:opacity-40"
-            >
-              Draw {Math.round(card.draw.price * 100)}% · {fmtUsd(stake)} pays {fmtUsd(card.draw.payoutFor(stake))}
-            </button>
-          ) : null}
+          <div className="mt-3 flex items-center gap-1.5">
+            <span className="num mr-1 text-[11px] uppercase tracking-wider text-[#8a8f98]">Stake</span>
+            {STAKES.map((v) => (
+              <button
+                key={v}
+                onClick={() => onStake(v)}
+                disabled={!interactive}
+                className={`num h-8 flex-1 rounded-full border text-xs font-semibold transition-colors ${
+                  stake === v ? "border-[#111] bg-[#111] text-white" : "border-[#e5e7eb] bg-[#f8f9fb] text-[#111] hover:border-[#c9ced6]"
+                }`}
+              >
+                {fmtUsd(v).replace(".00", "")}
+              </button>
+            ))}
+            {card.draw ? (
+              <button
+                onClick={onDraw}
+                disabled={!interactive}
+                className="num h-8 flex-1 rounded-full border border-[#e5e7eb] text-xs text-[#55606e] hover:bg-[#f3f4f6] disabled:opacity-40"
+                title={`Draw pays ${fmtUsd(card.draw.payoutFor(stake))}`}
+              >
+                Draw {Math.round(card.draw.price * 100)}¢
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -263,7 +278,7 @@ export function SwipeCard({
         <span className="display text-sm">
           Game <span className="opacity-80">Day</span>
         </span>
-        <span>← {card.left.abbr ?? card.left.name} · ↑ skip · {card.right.abbr ?? card.right.name} →</span>
+        <span className="num text-white/70">{armedLive ? "real money" : "demo"}</span>
       </div>
     </div>
   );

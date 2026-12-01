@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildDeck, cardFor, makePick, sessionTotals, whenLabel, type Pick } from "./chaos";
+import { buildDeck, cardFor, makePick, mult, sessionTotals, whenLabel, type Pick } from "./chaos";
 import type { Market, PredictionEvent } from "./types";
 
 function mkt(title: string, buyYes: number, over: Partial<Market> = {}): Market {
@@ -123,4 +123,11 @@ test("whenLabel reads like a person", () => {
   assert.equal(whenLabel(at(15, 0, 3), now), "Sat at 3pm");
   assert.equal(whenLabel(at(13, 0, 0), now), "now");
   assert.equal(whenLabel(null, now), "soon");
+});
+
+test("mult reads like a bookie multiplier", () => {
+  assert.equal(mult(0.41), "2.4x");
+  assert.equal(mult(0.5), "2.0x");
+  assert.equal(mult(0.08), "13x");
+  assert.equal(mult(0), "\u2014");
 });

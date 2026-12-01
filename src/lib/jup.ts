@@ -13,8 +13,24 @@ const inflight = new Map<string, Promise<Entry>>();
 // instead of an error page.
 const STALE_KEEP_MS = 10 * 60_000;
 
+// Space outgoing Jupiter calls so a page that fires a dozen queries at once does not
+// trip the per-second limit. One lane, a small gap between calls.
+const MIN_GAP_MS = Number(process.env.JUP_MIN_GAP_MS ?? 150);
+let lane: Promise<unknown> = Promise.resolve();
+let lastSent = 0;
+function throttled<T>(fn: () => Promise<T>): Promise<T> {
+  const run = lane.then(async () => {
+    const wait = lastSent + MIN_GAP_MS - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastSent = Date.now();
+    return fn();
+  });
+  lane = run.catch(() => undefined);
+  return run;
+}
+
 async function fetchOnce(url: string) {
-  return fetch(url, { headers: API_KEY ? { "x-api-key": API_KEY } : {}, cache: "no-store" });
+  return throttled(() => fetch(url, { headers: API_KEY ? { "x-api-key": API_KEY } : {}, cache: "no-store" }));
 }
 
 export async function jupGet(path: string, ttlMs: number): Promise<Entry> {
@@ -27,9 +43,9 @@ export async function jupGet(path: string, ttlMs: number): Promise<Entry> {
 
   const p = (async () => {
     let res = await fetchOnce(url);
-    if (res.status === 429) {
-      // One polite retry; keyless Jupiter is 0.5 req/s.
-      await new Promise((r) => setTimeout(r, 600));
+    for (let attempt = 0; res.status === 429 && attempt < 2; attempt++) {
+      // Back off and retry; keyless Jupiter is 0.5 req/s, keyed is a few.
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
       res = await fetchOnce(url);
     }
     const body = await res.json().catch(() => ({ error: "bad json" }));

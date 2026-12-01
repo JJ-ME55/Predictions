@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { leagueMeta } from "@/lib/chaos";
+import { leagueMeta, mult } from "@/lib/chaos";
 
 /**
  * The ticket skin every game row on the home page shares with the Chaos card:
@@ -88,15 +88,17 @@ export function SideButton({
     <button
       onClick={onClick}
       title={title}
-      className={`num flex h-10 flex-1 items-center justify-between rounded-lg border px-3 text-sm transition-colors ${
+      className={`num flex h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-lg border px-2.5 leading-tight transition-colors ${
         held ? "border-transparent text-white" : "border-[#e5e7eb] bg-[#f8f9fb] text-[#111] hover:border-[#c9ced6]"
       }`}
       style={held ? { background: color ?? "#111" } : undefined}
     >
-      <span className="truncate font-semibold" style={!held ? { color: color ?? undefined } : undefined}>
+      <span className="w-full truncate text-left text-sm font-semibold" style={!held ? { color: color ?? undefined } : undefined}>
         {label}
       </span>
-      <span className={held ? "text-white/90" : "text-[#55606e]"}>{cents}¢</span>
+      <span className={`text-[11px] ${held ? "text-white/85" : "text-[#55606e]"}`}>
+        {cents}¢ <span className={held ? "text-white/60" : "text-[#8a8f98]"}>{mult(cents / 100)}</span>
+      </span>
     </button>
   );
 }

@@ -165,6 +165,7 @@ export function ChaosFeed() {
                     stake={session.stake}
                     onSwipe={onSwipe}
                     onDraw={onDraw}
+                    onStake={(v) => update({ stake: v })}
                     interactive={depth === 0}
                     armedLive={live}
                     nudge={depth === 0 ? nudge : null}
