@@ -5,9 +5,17 @@ import "server-only";
 const BASE = process.env.JUP_PREDICTION_BASE ?? "https://api.jup.ag/prediction/v1";
 const API_KEY = process.env.JUP_API_KEY;
 
-type Entry = { expires: number; body: unknown; status: number };
+type Entry = { expires: number; body: unknown; status: number; stale?: boolean };
 const cache = new Map<string, Entry>();
 const inflight = new Map<string, Promise<Entry>>();
+
+// Keep a last-good copy this long so a rate limit or outage degrades to slightly old data
+// instead of an error page.
+const STALE_KEEP_MS = 10 * 60_000;
+
+async function fetchOnce(url: string) {
+  return fetch(url, { headers: API_KEY ? { "x-api-key": API_KEY } : {}, cache: "no-store" });
+}
 
 export async function jupGet(path: string, ttlMs: number): Promise<Entry> {
   const url = `${BASE}${path}`;
@@ -18,12 +26,26 @@ export async function jupGet(path: string, ttlMs: number): Promise<Entry> {
   if (pending) return pending;
 
   const p = (async () => {
-    const res = await fetch(url, {
-      headers: API_KEY ? { "x-api-key": API_KEY } : {},
-      cache: "no-store",
-    });
+    let res = await fetchOnce(url);
+    if (res.status === 429) {
+      // One polite retry; keyless Jupiter is 0.5 req/s.
+      await new Promise((r) => setTimeout(r, 600));
+      res = await fetchOnce(url);
+    }
     const body = await res.json().catch(() => ({ error: "bad json" }));
-    const entry: Entry = { expires: Date.now() + (res.ok ? ttlMs : 2000), body, status: res.status };
+    const failed = res.status === 429 || res.status >= 500;
+    const lastGood = cache.get(url);
+    if (failed && lastGood?.status === 200 && lastGood.expires + STALE_KEEP_MS > Date.now()) {
+      // Serve the last good body briefly rather than the error.
+      const stale: Entry = { ...lastGood, stale: true, expires: Date.now() + 3000 };
+      cache.set(url, stale);
+      return stale;
+    }
+    const entry: Entry = {
+      expires: Date.now() + (res.ok ? ttlMs : 2000),
+      body: failed ? { message: res.status === 429 ? "Jupiter is rate-limiting requests right now." : "Jupiter's API is having trouble." } : body,
+      status: res.status,
+    };
     cache.set(url, entry);
     if (cache.size > 500) {
       const oldest = [...cache.entries()].sort((a, b) => a[1].expires - b[1].expires).slice(0, 100);
@@ -50,7 +72,7 @@ export async function jupSend(path: string, method: "POST" | "DELETE", body: unk
 export function respond(entry: Entry) {
   return Response.json(entry.body, {
     status: entry.status,
-    headers: { "cache-control": "no-store" },
+    headers: { "cache-control": "no-store", ...(entry.stale ? { "x-gameday-stale": "1" } : {}) },
   });
 }
 

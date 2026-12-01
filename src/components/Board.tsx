@@ -37,13 +37,25 @@ export function Board() {
         </div>
       ) : positions.isPending ? (
         <div className="rounded-xl border border-line px-6 py-14 text-center text-dim">Loading positions for {short(owner)}…</div>
-      ) : positions.error ? (
-        <div className="rounded-xl border border-loss/40 px-6 py-10 text-center text-loss">
-          Couldn&apos;t load positions: {positions.error.message}
-          <div className="mt-2 text-xs text-mute">Jupiter&apos;s Prediction API blocks US and South Korea IPs, and the keyless tier is rate-limited.</div>
+      ) : positions.error && !board ? (
+        <div className="rounded-xl border border-up/40 px-6 py-10 text-center text-up">
+          {positions.error.message}
+          <div className="mt-2 text-xs text-mute">
+            {positions.isFetching ? "Retrying…" : "It usually clears in a few seconds. Jupiter also blocks US and South Korea IPs."}
+          </div>
+          {!positions.isFetching ? (
+            <button onClick={() => positions.refetch()} className="mt-3 h-8 rounded-lg border border-line-strong px-3 text-xs text-fg">
+              Try again
+            </button>
+          ) : null}
         </div>
       ) : board ? (
         <>
+          {positions.error ? (
+            <div className="mb-2 rounded-lg border border-up/40 bg-up-dim px-3 py-1.5 text-xs text-up">
+              {positions.error.message} Showing the last good data{positions.isFetching ? ", retrying…" : "."}
+            </div>
+          ) : null}
           <TotalsBar t={board.totals} />
           <div className="mt-2 flex items-center justify-between text-[11px] text-mute">
             <span className="num">{short(owner)} · {board.games.length} games · {board.other.length} non-sports positions</span>
@@ -57,7 +69,7 @@ export function Board() {
               No open sports positions in this wallet.
             </div>
           ) : (
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
               {board.games.map((g) => (
                 <GameCard key={g.eventId} g={g} />
               ))}
@@ -87,6 +99,15 @@ export function Board() {
           ) : null}
         </>
       ) : null}
+
+      <footer className="mt-12 border-t border-line pt-4 text-[11px] leading-relaxed text-mute">
+        Trades are market orders filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Jupiter&apos;s
+        Prediction API is not available from the United States or South Korea. Nothing here is financial advice. Game Day
+        never holds funds or keys.{" "}
+        <a href="/terms" className="underline underline-offset-2 hover:text-fg">
+          Terms
+        </a>
+      </footer>
     </main>
   );
 }

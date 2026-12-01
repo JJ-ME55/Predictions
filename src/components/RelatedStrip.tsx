@@ -17,7 +17,7 @@ export function RelatedStrip({ leagues, held }: { leagues: string[]; held: Set<s
       ) : events.length === 0 ? (
         <p className="text-xs text-mute">Nothing else on right now in these leagues.</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((e) => {
             const fav = e.markets?.slice().sort((a, b) => b.pricing.buyYesPriceUsd - a.pricing.buyYesPriceUsd)[0];
             return (

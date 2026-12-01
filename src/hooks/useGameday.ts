@@ -5,14 +5,32 @@ import { useQuery, useQueries } from "@tanstack/react-query";
 import type { GameScore, Position, PredictionEvent } from "@/lib/types";
 import { groupByGame, leaguesHeld, totals } from "@/lib/gameday";
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url);
   if (!r.ok) {
     const body = await r.json().catch(() => ({}));
-    throw new Error(body?.message ?? body?.error ?? `HTTP ${r.status}`);
+    const msg =
+      r.status === 429
+        ? "Jupiter is rate-limiting requests right now."
+        : r.status >= 500
+          ? "Jupiter's API is having trouble."
+          : (body?.message ?? body?.error ?? `Request failed (${r.status})`);
+    throw new ApiError(msg, r.status);
   }
   return r.json();
 }
+
+// Retry transient failures with backoff; give up fast on bad input.
+const transient = {
+  retry: (count: number, err: Error) => count < 3 && (!(err instanceof ApiError) || err.status === 429 || err.status >= 500),
+  retryDelay: (attempt: number) => Math.min(1500 * 2 ** attempt, 8000),
+};
 
 export function usePositions(owner: string | null) {
   return useQuery({
@@ -21,6 +39,7 @@ export function usePositions(owner: string | null) {
     enabled: !!owner,
     refetchInterval: 30_000,
     staleTime: 15_000,
+    ...transient,
   });
 }
 
@@ -37,6 +56,7 @@ export function useScores(eventIds: string[]) {
     enabled: eventIds.length > 0,
     refetchInterval: 15_000,
     staleTime: 8_000,
+    ...transient,
   });
 }
 

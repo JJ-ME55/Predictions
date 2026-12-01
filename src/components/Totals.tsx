@@ -4,16 +4,16 @@ import { fmtUsd } from "@/lib/money";
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "win" | "loss" | "live" }) {
   const color = tone === "win" ? "text-win" : tone === "loss" ? "text-loss" : tone === "live" ? "text-live" : "text-fg";
   return (
-    <div className="flex min-w-[120px] flex-col gap-0.5 border-l border-line pl-4 first:border-l-0 first:pl-0">
-      <span className="text-[11px] uppercase tracking-wider text-mute">{label}</span>
-      <span className={`display text-2xl font-semibold ${color}`}>{value}</span>
+    <div className="flex min-w-0 flex-col gap-0.5 sm:min-w-[120px] sm:border-l sm:border-line sm:pl-4 sm:first:border-l-0 sm:first:pl-0">
+      <span className="truncate text-[11px] uppercase tracking-wider text-mute">{label}</span>
+      <span className={`display truncate text-xl font-semibold sm:text-2xl ${color}`}>{value}</span>
     </div>
   );
 }
 
 export function TotalsBar({ t }: { t: T }) {
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-xl border border-line bg-raised px-5 py-4">
+    <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-line bg-raised px-4 py-4 sm:flex sm:flex-wrap sm:gap-x-6 sm:px-5">
       <Stat label="Games" value={`${t.games}`} />
       <Stat label="Live now" value={`${t.live}`} tone={t.live > 0 ? "live" : undefined} />
       <Stat label="At risk" value={fmtUsd(t.exposure)} />
