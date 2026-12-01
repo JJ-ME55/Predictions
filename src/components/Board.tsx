@@ -1,122 +1,168 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useGameday } from "@/hooks/useGameday";
-import { WalletBar, short } from "./WalletBar";
+import { WalletMenu, short } from "./WalletMenu";
 import { TotalsBar } from "./Totals";
 import { GameCard } from "./GameCard";
-import { RelatedStrip } from "./RelatedStrip";
+import { GamesList } from "./GamesList";
 import { TradeModal } from "./TradeModal";
 import { fmtUsd } from "@/lib/money";
 import { getOwner, getServerOwner, setOwner, subscribe } from "@/lib/ownerStore";
-import { FEED_LEAGUES } from "@/lib/chaos";
+import { buildDeck, FEED_LEAGUES, LEAGUE_META, type FeedLeague } from "@/lib/chaos";
+import type { PredictionEvent } from "@/lib/types";
+
+/** How many games are live right now across the five leagues, for the Chaos hero. */
+function useLiveCount() {
+  return useQuery({
+    queryKey: ["events", "*", "live"],
+    queryFn: () => fetch("/api/events?filter=live").then((r) => r.json()).then((d) => (d.data ?? []) as PredictionEvent[]),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    select: (events) => buildDeck(events, { leagues: FEED_LEAGUES, skip: new Set() }).length,
+  });
+}
+
+function ChaosHero({ live }: { live: number | undefined }) {
+  return (
+    <Link
+      href="/chaos"
+      className="group relative block overflow-hidden rounded-2xl p-[3px]"
+      style={{ background: "linear-gradient(120deg, #c6ff3e 0%, #3ddc97 45%, #4cc9f0 100%)" }}
+    >
+      <div className="flex items-center justify-between gap-4 rounded-[13px] bg-bg/90 px-5 py-4 transition-colors group-hover:bg-bg/80">
+        <div className="min-w-0">
+          <div className="display text-2xl font-bold leading-none">
+            Chaos <span className="text-live">mode</span>
+          </div>
+          <div className="mt-1.5 text-sm text-dim">
+            Swipe through {live != null && live > 0 ? <span className="text-fg">{live} live {live === 1 ? "game" : "games"}</span> : "what's on"}. Right or left backs a side, up skips.
+          </div>
+        </div>
+        <span className="display shrink-0 rounded-full bg-live px-4 py-2 text-sm font-bold text-black">Play →</span>
+      </div>
+    </Link>
+  );
+}
+
+type Tab = "all" | FeedLeague;
+
+function LeagueTabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+  const pill = (on: boolean) =>
+    `flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+      on ? "border-live bg-live-dim text-live" : "border-line bg-raised text-dim hover:text-fg"
+    }`;
+  return (
+    <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <button onClick={() => onTab("all")} className={pill(tab === "all")}>
+        All
+      </button>
+      {FEED_LEAGUES.map((l) => (
+        <button key={l} onClick={() => onTab(l)} className={pill(tab === l)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={LEAGUE_META[l].logo} alt="" className="h-5 w-5 rounded-full bg-white object-contain p-0.5" />
+          {LEAGUE_META[l].name}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Board() {
   const owner = useSyncExternalStore(subscribe, getOwner, getServerOwner);
-
   const { positions, scores, board } = useGameday(owner);
   const held = useMemo(() => new Set(board?.games.map((g) => g.eventId) ?? []), [board]);
+  const liveCount = useLiveCount();
+  const [tab, setTab] = useState<Tab>("all");
+  const leagues = tab === "all" ? [...FEED_LEAGUES] : [tab];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6">
+    <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-4 sm:px-6">
       <TradeModal />
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="display text-4xl font-bold leading-none">
-            Game <span className="text-live">Day</span>
-          </h1>
-          <p className="mt-1 text-sm text-dim">
-            Every sports position a wallet holds, next to the score. Buy, sell and claim from the card. Built on Jupiter Prediction markets on Solana.
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-2">
-          <Link
-            href="/chaos"
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-live/60 bg-live-dim px-3 text-sm font-semibold text-live hover:bg-live/25"
-          >
-            <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-live" /> Chaos mode →
-          </Link>
-          <WalletBar owner={owner} onOwner={setOwner} />
-        </div>
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="display text-2xl font-bold leading-none">
+          Game <span className="text-live">Day</span>
+        </h1>
+        <WalletMenu owner={owner} onOwner={setOwner} />
       </header>
 
-      {!owner ? (
-        <>
-          <RelatedStrip leagues={[...FEED_LEAGUES]} held={held} title="On now" />
-          <p className="mt-6 rounded-xl border border-dashed border-line px-5 py-4 text-center text-xs text-mute">
-            Connect a wallet, paste an address, or pick a fan in a live game to see positions next to the score.
-          </p>
-        </>
-      ) : positions.isPending ? (
-        <div className="rounded-xl border border-line px-6 py-14 text-center text-dim">Loading positions for {short(owner)}…</div>
-      ) : positions.error && !board ? (
-        <div className="rounded-xl border border-up/40 px-6 py-10 text-center text-up">
-          {positions.error.message}
-          <div className="mt-2 text-xs text-mute">
-            {positions.isFetching ? "Retrying…" : "It usually clears in a few seconds. Jupiter also blocks US and South Korea IPs."}
-          </div>
-          {!positions.isFetching ? (
-            <button onClick={() => positions.refetch()} className="mt-3 h-8 rounded-lg border border-line-strong px-3 text-xs text-fg">
-              Try again
-            </button>
-          ) : null}
-        </div>
-      ) : board ? (
-        <>
-          {positions.error ? (
-            <div className="mb-2 rounded-lg border border-up/40 bg-up-dim px-3 py-1.5 text-xs text-up">
-              {positions.error.message} Showing the last good data{positions.isFetching ? ", retrying…" : "."}
-            </div>
-          ) : null}
-          <TotalsBar t={board.totals} />
-          <div className="mt-2 flex items-center justify-between text-[11px] text-mute">
-            <span className="num">{short(owner)} · {board.games.length} games · {board.other.length} non-sports positions</span>
-            <span>
-              scores {scores.isFetching ? "updating…" : scores.dataUpdatedAt ? `as of ${new Date(scores.dataUpdatedAt).toLocaleTimeString()}` : "—"}
+      <div className="mt-4">
+        <ChaosHero live={liveCount.data} />
+      </div>
+
+      {owner ? (
+        <section className="mt-6">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="display text-lg font-semibold">Your picks</h2>
+            <span className="num text-xs text-mute">
+              {short(owner)}
+              {scores.dataUpdatedAt ? ` · scores ${new Date(scores.dataUpdatedAt).toLocaleTimeString()}` : ""}
             </span>
           </div>
-
-          {board.games.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-line px-6 py-6 text-center text-sm text-dim">
-              No open sports positions in this wallet yet. Pick a side below or try Chaos mode.
+          {positions.isPending ? (
+            <p className="rounded-xl border border-line px-4 py-8 text-center text-sm text-dim">Loading positions…</p>
+          ) : positions.error && !board ? (
+            <div className="rounded-xl border border-up/40 px-4 py-6 text-center text-sm text-up">
+              {positions.error.message}
+              {!positions.isFetching ? (
+                <button onClick={() => positions.refetch()} className="ml-3 h-8 rounded-lg border border-line-strong px-3 text-xs text-fg">
+                  Try again
+                </button>
+              ) : null}
             </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-              {board.games.map((g) => (
-                <GameCard key={g.eventId} g={g} />
-              ))}
-            </div>
-          )}
-
-          <RelatedStrip leagues={board.leagues.length ? board.leagues : [...FEED_LEAGUES]} held={held} title={board.leagues.length ? undefined : "On now"} />
-
-          {board.other.length > 0 ? (
-            <details className="mt-8 rounded-xl border border-line bg-raised px-4 py-3">
-              <summary className="cursor-pointer text-sm text-dim">
-                {board.other.length} non-sports positions ·{" "}
-                <span className="num">{fmtUsd(board.other.reduce((s, p) => s + Number(p.sizeUsd) / 1e6, 0))} at risk</span>
-              </summary>
-              <ul className="mt-3 divide-y divide-line">
-                {board.other.map((p) => (
-                  <li key={p.pubkey} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="truncate">
-                      <span className={`num mr-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${p.isYes ? "bg-yes/15 text-yes" : "bg-no/15 text-no"}`}>{p.isYes ? "YES" : "NO"}</span>
-                      {p.eventMetadata?.title} <span className="text-mute">· {p.marketMetadata?.title}</span>
-                    </span>
-                    <span className={`num shrink-0 ${Number(p.pnlUsd) >= 0 ? "text-win" : "text-loss"}`}>{fmtUsd(Number(p.pnlUsd) / 1e6, { sign: true })}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
+          ) : board ? (
+            <>
+              {positions.error ? (
+                <div className="mb-2 rounded-lg border border-up/40 bg-up-dim px-3 py-1.5 text-xs text-up">
+                  {positions.error.message} Showing the last good data{positions.isFetching ? ", retrying…" : "."}
+                </div>
+              ) : null}
+              {board.games.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-dim">
+                  No open sports positions yet. Pick a side below, or play Chaos mode.
+                </p>
+              ) : (
+                <>
+                  <TotalsBar t={board.totals} />
+                  <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    {board.games.map((g) => (
+                      <GameCard key={g.eventId} g={g} />
+                    ))}
+                  </div>
+                </>
+              )}
+              {board.other.length > 0 ? (
+                <details className="mt-3 rounded-xl border border-line bg-raised px-4 py-3">
+                  <summary className="cursor-pointer text-sm text-dim">
+                    {board.other.length} non-sports positions ·{" "}
+                    <span className="num">{fmtUsd(board.other.reduce((s, p) => s + Number(p.sizeUsd) / 1e6, 0))} at risk</span>
+                  </summary>
+                  <ul className="mt-3 divide-y divide-line">
+                    {board.other.map((p) => (
+                      <li key={p.pubkey} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <span className="truncate">
+                          <span className={`num mr-2 rounded px-1.5 py-0.5 text-[10px] font-bold ${p.isYes ? "bg-yes/15 text-yes" : "bg-no/15 text-no"}`}>{p.isYes ? "YES" : "NO"}</span>
+                          {p.eventMetadata?.title} <span className="text-mute">· {p.marketMetadata?.title}</span>
+                        </span>
+                        <span className={`num shrink-0 ${Number(p.pnlUsd) >= 0 ? "text-win" : "text-loss"}`}>{fmtUsd(Number(p.pnlUsd) / 1e6, { sign: true })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </>
           ) : null}
-        </>
+        </section>
       ) : null}
 
+      <LeagueTabs tab={tab} onTab={setTab} />
+      <GamesList leagues={leagues} held={held} title={tab === "all" ? "On now" : `${LEAGUE_META[tab].name} on now`} />
+
       <footer className="mt-12 border-t border-line pt-4 text-[11px] leading-relaxed text-mute">
-        Trades are market orders filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Jupiter&apos;s
-        Prediction API is not available from the United States or South Korea. Nothing here is financial advice. Game Day
-        never holds funds or keys.{" "}
+        Prediction markets by Jupiter on Solana. Orders are filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Not
+        available from the US or South Korea. Not financial advice. Game Day never holds funds or keys.{" "}
         <a href="/terms" className="underline underline-offset-2 hover:text-fg">
           Terms
         </a>

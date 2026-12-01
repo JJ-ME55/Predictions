@@ -21,10 +21,15 @@ export function getServerOwner(): string | null {
 
 export function setOwner(pk: string | null) {
   owner = pk;
-  if (typeof window !== "undefined" && pk) {
-    window.localStorage.setItem(KEY, pk);
+  if (typeof window !== "undefined") {
     const u = new URL(window.location.href);
-    u.searchParams.set("w", pk);
+    if (pk) {
+      window.localStorage.setItem(KEY, pk);
+      u.searchParams.set("w", pk);
+    } else {
+      window.localStorage.removeItem(KEY);
+      u.searchParams.delete("w");
+    }
     window.history.replaceState(null, "", u);
   }
   for (const l of listeners) l();
