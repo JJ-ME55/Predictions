@@ -75,13 +75,17 @@ test("cardFor rejects decided or one-sided games", () => {
   assert.equal(cardFor(ev("E5", { markets: [mkt("A", 500000, { sportsMarketType: "spreads" }), mkt("B", 500000)] })), null);
 });
 
-test("buildDeck: live first by volume, then kickoff; league filter; skip set", () => {
+function meta(id: string, closeTime: number | string) {
+  return { eventId: id, title: "Hawks vs. Heat", subtitle: "", isLive: false, closeTime, imageUrl: null };
+}
+
+test("buildDeck: live first, ending soonest, then kickoff; league filter; skip set", () => {
   const events = [
     ev("U2", { beginAt: "200", markets: [mkt("A", 500000), mkt("B", 500000)] }),
-    ev("L1", { isLive: true, volumeUsd: "5000000", markets: [mkt("A", 500000), mkt("B", 500000)] }),
+    ev("L1", { isLive: true, metadata: meta("L1", 900), markets: [mkt("A", 500000), mkt("B", 500000)] }),
     ev("U1", { beginAt: "100", markets: [mkt("A", 500000), mkt("B", 500000)] }),
-    ev("L2", { isLive: true, volumeUsd: "9000000", markets: [mkt("A", 500000), mkt("B", 500000)] }),
-    ev("T1", { isLive: true, subcategory: "wta", volumeUsd: "99000000", markets: [mkt("A", 500000), mkt("B", 500000)] }),
+    ev("L2", { isLive: true, metadata: meta("L2", 300), markets: [mkt("A", 500000), mkt("B", 500000)] }),
+    ev("T1", { isLive: true, subcategory: "wta", metadata: meta("T1", "1970-01-01T00:00:10Z"), markets: [mkt("A", 500000), mkt("B", 500000)] }),
     ev("S1", { isLive: true, markets: [mkt("A", 500000), mkt("B", 500000)] }),
   ];
   const deck = buildDeck(events, { leagues: ["nba"], skip: new Set(["S1"]) });
@@ -89,8 +93,9 @@ test("buildDeck: live first by volume, then kickoff; league filter; skip set", (
     deck.map((c) => c.eventId),
     ["L2", "L1", "U1", "U2"],
   );
+  // Every sport, nothing skipped: the live game that closes earliest leads, whatever its volume.
   const all = buildDeck(events, { leagues: [], skip: new Set() });
-  assert.equal(all[0].eventId, "T1");
+  assert.deepEqual(all.slice(0, 4).map((c) => c.eventId), ["S1", "T1", "L2", "L1"]);
 });
 
 test("sessionTotals marks demo picks at current prices and ignores failed orders", () => {

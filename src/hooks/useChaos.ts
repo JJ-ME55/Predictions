@@ -40,10 +40,10 @@ export function useChaos() {
 
   const events = useMemo(() => queries.flatMap((q) => q.data ?? []), [queries]);
   const seen = useMemo(() => new Set(session.seen), [session.seen]);
-  const deck: Card[] = useMemo(
-    () => buildDeck(events, { leagues: session.allSports ? [] : FEED_LEAGUES, skip: seen }),
-    [events, session.allSports, seen],
-  );
+  const deck: Card[] = useMemo(() => {
+    const leagues = session.allSports ? [] : session.leagues.length ? session.leagues : FEED_LEAGUES;
+    return buildDeck(events, { leagues, skip: seen });
+  }, [events, session.allSports, session.leagues, seen]);
 
   // Scores for the top of the deck only; the rest is not on screen.
   const scores = useScores(deck.slice(0, 4).filter((c) => c.isLive).map((c) => c.eventId));

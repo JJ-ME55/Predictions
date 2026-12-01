@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useChaos } from "@/hooks/useChaos";
 import { useSwipeOrders } from "@/hooks/useSwipeOrders";
-import { makePick, sessionTotals, type Card, type Side } from "@/lib/chaos";
-import { addPick, markSeen, resetDeck, spent, update } from "@/lib/chaosStore";
+import { FEED_LEAGUES, LEAGUE_META, makePick, sessionTotals, type Card, type Side } from "@/lib/chaos";
+import { addPick, markSeen, resetDeck, spent, toggleLeague, update } from "@/lib/chaosStore";
 import { fmtUsd } from "@/lib/money";
 import { SwipeCard, type Dir } from "./SwipeCard";
 import { StakeSheet } from "./StakeSheet";
@@ -14,7 +14,7 @@ import { SessionDrawer } from "./SessionDrawer";
 export function ChaosFeed() {
   const { session, deck, scores, prices, liveCount, loading, error } = useChaos();
   const { place, canTrade, me } = useSwipeOrders();
-  const [sheet, setSheet] = useState<"stake" | "session" | null>(null);
+  const [sheet, setSheet] = useState<"stake" | "session" | "leagues" | null>(null);
   const [nudge, setNudge] = useState<Dir | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -77,16 +77,25 @@ export function ChaosFeed() {
   return (
     <main className="flex h-dvh flex-col overflow-hidden">
       <header className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4">
-        <div className="flex items-center gap-2">
-          <h1 className="display whitespace-nowrap text-xl font-bold leading-none sm:text-2xl">
-            Chaos <span className="text-live">mode</span>
-          </h1>
+        <div className="flex min-w-0 items-center gap-2">
           <button
-            onClick={() => update({ allSports: !session.allSports })}
-            className={`h-7 whitespace-nowrap rounded-full border px-2.5 text-[11px] ${session.allSports ? "border-live text-live" : "border-line text-dim"}`}
-            title="Feed leagues: NBA, EPL, UCL, NFL, NHL"
+            onClick={() => setSheet("leagues")}
+            className="flex h-8 min-w-0 items-center gap-1 rounded-full border border-line pl-1.5 pr-2.5 text-[11px] text-dim"
+            title="Choose leagues"
           >
-            {session.allSports ? `all · ${liveCount} live` : "5 leagues"}
+            {session.allSports ? (
+              <span className="px-1 text-live">all · {liveCount} live</span>
+            ) : (
+              <>
+                <span className="flex -space-x-1.5">
+                  {FEED_LEAGUES.filter((l) => session.leagues.includes(l)).map((l) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={l} src={LEAGUE_META[l].logo} alt={LEAGUE_META[l].name} className="h-5 w-5 rounded-full bg-white object-contain p-0.5" />
+                  ))}
+                </span>
+                <span className="whitespace-nowrap">{session.leagues.length === FEED_LEAGUES.length ? "all 5" : `${session.leagues.length}`} ▾</span>
+              </>
+            )}
           </button>
         </div>
         <div className="flex items-center gap-2">
@@ -102,8 +111,13 @@ export function ChaosFeed() {
           >
             {fmtUsd(session.stake)} {live ? "LIVE" : "demo"}
           </button>
-          <Link href="/" className="hidden h-8 rounded-lg border border-line px-2.5 text-xs leading-8 text-dim hover:text-fg sm:block">
-            Board
+          <Link
+            href="/"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-dim hover:text-fg"
+            aria-label="Exit chaos mode"
+            title="Back to the board"
+          >
+            ✕
           </Link>
         </div>
       </header>
@@ -124,7 +138,7 @@ export function ChaosFeed() {
               </button>
               {!session.allSports ? (
                 <button onClick={() => update({ allSports: true })} className="h-9 rounded-lg border border-line-strong px-3 text-xs text-fg">
-                  Show all sports
+                  Everything live, any sport
                 </button>
               ) : null}
             </div>
@@ -180,10 +194,10 @@ export function ChaosFeed() {
         <button
           onClick={() => top && !nudge && setNudge("up")}
           disabled={!top}
-          className="h-11 w-11 rounded-full border border-line-strong text-dim disabled:opacity-30"
-          aria-label="Skip"
+          className="h-11 rounded-full border border-line-strong px-4 text-xs font-semibold text-dim hover:text-fg disabled:opacity-30"
+          aria-label="Skip this game"
         >
-          ↑
+          ↑ Skip game
         </button>
         <button
           onClick={() => top && !nudge && setNudge("right")}
@@ -196,6 +210,49 @@ export function ChaosFeed() {
         </button>
       </footer>
 
+      {sheet === "leagues" ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={() => setSheet(null)}>
+          <div className="w-full max-w-md rounded-2xl border border-line-strong bg-card p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="display text-xl font-semibold">What are you into?</h3>
+            <p className="mt-1 text-xs text-mute">Live games first, the one ending soonest on top.</p>
+            <ul className="mt-3 grid grid-cols-1 gap-2">
+              {FEED_LEAGUES.map((l) => {
+                const on = !session.allSports && session.leagues.includes(l);
+                return (
+                  <li key={l}>
+                    <button
+                      onClick={() => toggleLeague(l)}
+                      className={`flex h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${on ? "border-live bg-live-dim" : "border-line bg-raised"}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={LEAGUE_META[l].logo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
+                      <span className="flex-1">
+                        <span className="block text-sm font-semibold text-fg">{LEAGUE_META[l].name}</span>
+                        <span className="block text-[11px] text-mute">{LEAGUE_META[l].sport}</span>
+                      </span>
+                      <span className={`num text-xs ${on ? "text-live" : "text-mute"}`}>{on ? "on" : "off"}</span>
+                    </button>
+                  </li>
+                );
+              })}
+              <li>
+                <button
+                  onClick={() => update({ allSports: !session.allSports })}
+                  className={`flex h-12 w-full items-center justify-between rounded-xl border px-3 text-sm ${session.allSports ? "border-live bg-live-dim text-live" : "border-line bg-raised text-dim"}`}
+                >
+                  <span>Everything live, any sport</span>
+                  <span className="num text-xs">{liveCount} live</span>
+                </button>
+              </li>
+            </ul>
+            <div className="mt-4 flex justify-end">
+              <button onClick={() => setSheet(null)} className="h-9 rounded-lg bg-live px-4 text-sm font-semibold text-black">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {sheet === "stake" ? <StakeSheet session={session} canTrade={canTrade} onClose={() => setSheet(null)} /> : null}
       {sheet === "session" ? <SessionDrawer session={session} prices={prices} me={me} onClose={() => setSheet(null)} /> : null}
     </main>

@@ -7,6 +7,18 @@ import { usd } from "./money";
 export const FEED_LEAGUES = ["nba", "epl", "ucl", "nfl", "nhl"] as const;
 export type FeedLeague = (typeof FEED_LEAGUES)[number];
 
+export const LEAGUE_META: Record<FeedLeague, { name: string; logo: string; sport: string }> = {
+  nba: { name: "NBA", logo: "/leagues/nba.png", sport: "Basketball" },
+  epl: { name: "Premier League", logo: "/leagues/epl.png", sport: "Football" },
+  ucl: { name: "Champions League", logo: "/leagues/ucl.png", sport: "Football" },
+  nfl: { name: "NFL", logo: "/leagues/nfl.png", sport: "American football" },
+  nhl: { name: "NHL", logo: "/leagues/nhl.png", sport: "Ice hockey" },
+};
+
+export function leagueMeta(id: string): { name: string; logo: string | null; sport: string | null } {
+  return (LEAGUE_META as Record<string, { name: string; logo: string; sport: string }>)[id] ?? { name: id.toUpperCase(), logo: null, sport: null };
+}
+
 export const STAKES = [5, 10, 25] as const;
 export type Stake = (typeof STAKES)[number];
 export const DEFAULT_CAP = 50;
@@ -31,6 +43,8 @@ export interface Card {
   title: string;
   isLive: boolean;
   beginAt: number | null;
+  /** When the market closes, seconds. Used to sort: ending soonest first. */
+  closeAt: number | null;
   volumeUsd: number;
   left: Side;
   right: Side;
@@ -58,6 +72,15 @@ export function isTradeable(m: Market): boolean {
   return m.status === "open" && p >= 0.02 && p <= 0.98;
 }
 
+function parseClose(v: string | number | null | undefined): number | null {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return v > 1e11 ? Math.floor(v / 1000) : v;
+  const n = Number(v);
+  if (Number.isFinite(n)) return n > 1e11 ? Math.floor(n / 1000) : n;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? Math.floor(t / 1000) : null;
+}
+
 /** Build a card from one event, or null if it has no two-sided moneyline worth swiping. */
 export function cardFor(e: PredictionEvent): Card | null {
   const ml = (e.markets ?? []).filter((m) => m.sportsMarketType === "moneyline" && m.status === "open");
@@ -75,6 +98,7 @@ export function cardFor(e: PredictionEvent): Card | null {
     title: e.metadata.title,
     isLive: e.isLive,
     beginAt: e.beginAt ? Number(e.beginAt) : null,
+    closeAt: parseClose(e.metadata.closeTime) ?? teams[0].closeTime ?? null,
     volumeUsd: usd(e.volumeUsd),
     left: side(teams[0]),
     right: side(teams[1]),
@@ -83,8 +107,8 @@ export function cardFor(e: PredictionEvent): Card | null {
 }
 
 /**
- * Order the deck: live games first (biggest first), then upcoming by kickoff.
- * `leagues` empty = every sport. Events already swiped are dropped.
+ * Order the deck by what ends first: live games ahead of upcoming, then by close time,
+ * then kickoff. `leagues` empty = every sport. Events already swiped are dropped.
  */
 export function buildDeck(events: PredictionEvent[], opts: { leagues: readonly string[]; skip: Set<string> }): Card[] {
   const seen = new Set<string>();
@@ -99,7 +123,8 @@ export function buildDeck(events: PredictionEvent[], opts: { leagues: readonly s
   }
   cards.sort((a, b) => {
     if (a.isLive !== b.isLive) return a.isLive ? -1 : 1;
-    if (a.isLive) return b.volumeUsd - a.volumeUsd;
+    const end = (a.closeAt ?? Infinity) - (b.closeAt ?? Infinity);
+    if (end !== 0) return end;
     return (a.beginAt ?? Infinity) - (b.beginAt ?? Infinity);
   });
   return cards;
