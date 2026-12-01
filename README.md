@@ -2,6 +2,8 @@
 
 One live board for every sports prediction-market position a wallet holds on Solana, next to the score.
 
+Live: https://gameday-sigma.vercel.app (functions pinned to London, since Jupiter blocks US IPs; see `vercel.json`).
+
 Built against Solana's [Requests for Startups](https://solana.com/request-for-startups) request
 "Game-day mode for prediction markets" (Kyle Samani): *show open positions across games in one
 readable live view, connect discovery to the games a fan follows, keep exposure easy to understand.*
