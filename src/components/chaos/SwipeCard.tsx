@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE } from "react";
 import type React from "react";
 import type { Card } from "@/lib/chaos";
-import { leagueMeta, whenLabel } from "@/lib/chaos";
+import { crestUrl, leagueMeta, whenLabel } from "@/lib/chaos";
 import type { GameScore } from "@/lib/types";
 import { fmtUsd } from "@/lib/money";
 
@@ -24,6 +24,22 @@ function Pill({ children, on, color }: { children: React.ReactNode; on?: boolean
     >
       {children}
     </span>
+  );
+}
+
+/** Big faint crest behind one half of the sentence. Falls back to the market image if the primary 404s. */
+function Crest({ src, fallback, side, opacity }: { src: string | null; fallback: string | null; side: "left" | "right"; opacity: number }) {
+  const [url, setUrl] = useState(src);
+  if (!url) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      onError={() => setUrl(url === fallback ? null : fallback)}
+      className={`pointer-events-none absolute top-1/2 h-[62%] w-[62%] -translate-y-1/2 object-contain mix-blend-multiply transition-opacity ${side === "left" ? "object-left" : "object-right"}`}
+      style={{ [side]: "-22%", opacity }}
+    />
   );
 }
 
@@ -140,24 +156,18 @@ export function SwipeCard({
         {/* Top stub */}
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl bg-white px-5 pt-4">
           {/* Faint team crests behind the sentence */}
-          {card.left.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={card.left.imageUrl}
-              alt=""
-              className="pointer-events-none absolute -left-6 top-1/2 h-48 w-48 -translate-y-1/2 object-contain mix-blend-multiply grayscale transition-opacity"
-              style={{ opacity: shown === "left" ? 0.28 : 0.07 }}
-            />
-          ) : null}
-          {card.right.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={card.right.imageUrl}
-              alt=""
-              className="pointer-events-none absolute -right-6 top-1/2 h-48 w-48 -translate-y-1/2 object-contain mix-blend-multiply grayscale transition-opacity"
-              style={{ opacity: shown === "right" ? 0.28 : 0.07 }}
-            />
-          ) : null}
+          <Crest
+            src={crestUrl(card.league, card.left.abbr, card.left.imageUrl)}
+            fallback={card.left.imageUrl}
+            side="left"
+            opacity={shown === "left" ? 0.75 : shown === "right" ? 0.18 : 0.4}
+          />
+          <Crest
+            src={crestUrl(card.league, card.right.abbr, card.right.imageUrl)}
+            fallback={card.right.imageUrl}
+            side="right"
+            opacity={shown === "right" ? 0.75 : shown === "left" ? 0.18 : 0.4}
+          />
           <div className="relative flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#8a8f98]">
             <span className="flex items-center gap-2">
               {league.logo ? (
@@ -175,7 +185,7 @@ export function SwipeCard({
           <h3 className="display relative mt-2 text-center text-2xl font-bold leading-tight">{card.title}</h3>
           {score?.score ? <div className="num mt-1 text-center text-lg font-semibold text-[#111]">{score.score}</div> : null}
 
-          <div className="relative flex flex-1 flex-col items-center justify-center gap-2 py-4 text-center text-xl leading-[2.2] text-[#55606e] sm:text-2xl">
+          <div className="relative flex flex-1 flex-col items-center justify-center gap-2 py-4 text-center text-xl leading-[2.2] text-[#3a4452] [text-shadow:0_0_14px_#fff,0_0_6px_#fff] sm:text-2xl">
             <div>
               You&apos;re {verb} that{" "}
               {focus ? (

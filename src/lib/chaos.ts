@@ -236,3 +236,19 @@ export function whenLabel(beginAt: number | null, now = new Date()): string {
   if (diffMin < 6 * 24 * 60) return `${d.toLocaleDateString(undefined, { weekday: "short" })} at ${time}`;
   return `${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })} at ${time}`;
 }
+
+// Transparent team crests for the US leagues. Polymarket's images for these are
+// wordmarks on a coloured box, which look wrong behind the sentence.
+const ESPN_ALIAS: Record<string, Record<string, string>> = {
+  nba: { uta: "utah", nop: "no" },
+  nhl: { cal: "cgy", las: "vgk", lak: "la", mon: "mtl" },
+};
+
+/** Best crest URL for a side: ESPN for NBA/NFL/NHL (transparent), else the market's own image. */
+export function crestUrl(league: string, abbr: string | null, fallback: string | null): string | null {
+  if (abbr && (league === "nba" || league === "nfl" || league === "nhl")) {
+    const a = abbr.toLowerCase();
+    return `https://a.espncdn.com/i/teamlogos/${league}/500/${ESPN_ALIAS[league]?.[a] ?? a}.png`;
+  }
+  return fallback;
+}
