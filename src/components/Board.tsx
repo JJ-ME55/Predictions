@@ -9,6 +9,7 @@ import { TotalsBar } from "./Totals";
 import { GameCard } from "./GameCard";
 import { GamesList } from "./GamesList";
 import { TradeModal } from "./TradeModal";
+import { Lockup, Mark } from "./Mark";
 import { fmtUsd } from "@/lib/money";
 import { getOwner, getServerOwner, setOwner, subscribe } from "@/lib/ownerStore";
 import { buildDeck, crestUrl, FEED_LEAGUES, LEAGUE_META, type FeedLeague } from "@/lib/chaos";
@@ -38,7 +39,9 @@ function ChaosHero({ live, crests }: { live: number | undefined; crests: string[
       href="/chaos"
       className="group relative block overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong"
     >
-      <div className="flex items-center justify-between gap-4 px-5 py-4">
+      <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(105deg, transparent 58%, rgba(232,236,242,0.04) 58%)" }} />
+      <Mark size={220} className="pointer-events-none absolute -right-5 -top-8 opacity-[0.07]" />
+      <div className="relative flex items-center justify-between gap-4 px-5 py-4">
         <div className="min-w-0">
           <div className="display text-4xl font-bold leading-none">Chaos mode</div>
           <div className="mt-1.5 text-sm text-dim">
@@ -105,7 +108,7 @@ export function Board() {
     <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-4 sm:px-6">
       <TradeModal />
       <header className="flex items-center justify-between gap-3">
-        <h1 className="wordmark text-lg leading-none">Game Day</h1>
+        <h1 className="leading-none"><Lockup size={24} /></h1>
         <WalletMenu owner={owner} onOwner={setOwner} />
       </header>
 

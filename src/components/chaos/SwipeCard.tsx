@@ -7,6 +7,7 @@ import { crestUrl, leagueMeta, mult, STAKES, whenLabel, type Stake } from "@/lib
 import type { GameScore } from "@/lib/types";
 import { fmtUsd } from "@/lib/money";
 import { TeamChip, tint } from "@/components/Ticket";
+import { Lockup } from "@/components/Mark";
 
 export type Dir = "left" | "right" | "up";
 
@@ -305,7 +306,7 @@ export function SwipeCard({
       </div>
 
       <div className="mt-2 flex items-center justify-between px-2 text-[11px] text-dim">
-        <span className="wordmark text-xs">Game Day</span>
+        <Lockup size={14} className="text-dim" />
         <button onClick={onSettings} className="num rounded-full border border-line px-2.5 py-0.5 text-dim hover:text-fg">
           {armedLive ? "real money" : "demo"} · settings
         </button>
