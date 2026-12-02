@@ -1,4 +1,4 @@
-# Hackathon submission: Game Day
+# Hackathon submission: Evens
 
 Solana Foundation "Perps and Prediction Markets" hackathon, 1 to 8 December 2026.
 Submit at https://hackathons.solana.com/hackathons/perps-and-prediction-markets/submit before Tue 8 Dec, 4:00pm ET.
@@ -6,15 +6,15 @@ Submissions can be edited until the deadline.
 
 ## Project name
 
-Game Day
+Evens
 
 ## One line
 
-Swipe through live games and back a side in one gesture. Prediction markets for people watching the match, not the order book.
+Pick a side on any live game in one swipe. Prediction markets for people watching the match, not the order book.
 
 ## Links
 
-- Live app: https://gameday-sigma.vercel.app
+- Live app: https://gameday-sigma.vercel.app (the URL still says gameday; the product is Evens)
 - Chaos mode (the swipe feed): https://gameday-sigma.vercel.app/chaos
 - Source: https://github.com/JJ-ME55/Predictions
 - Demo video: (add when recorded)
@@ -23,7 +23,7 @@ Swipe through live games and back a side in one gesture. Prediction markets for 
 
 Prediction markets have the liquidity but not the fan. A sports fan with money on tonight's game wants three things from their phone: am I winning, what does it pay, and what else is on. Every prediction-market app answers those with a market name, a probability and a form.
 
-Game Day is the fan's layer on top of Jupiter Prediction markets on Solana (which aggregate Polymarket and Kalshi onchain).
+Evens is the fan's layer on top of Jupiter Prediction markets on Solana (which aggregate Polymarket and Kalshi onchain).
 
 **Chaos mode** is a full-screen swipe feed of every live game across NBA, Premier League, Champions League, NFL and NHL, ordered by what ends first. Each card is a ticket: the two teams, the score, a plain sentence ("You're picking that COV or IPS will win, live, 1H 12"), and what $5 pays on each side. Swipe right or left to back a side, up to skip, tap for the draw. Each swipe is a real Jupiter market order, built server-side, signed in the user's wallet (Phantom, Solflare, Backpack) and filled by Jupiter's keeper, with the fill tracked on the card. Stake is set once ($5, $10, $25), there is a session cap, and real trading has to be armed with a hold. Without a wallet the same feed runs against a demo ledger so anyone can try it.
 
@@ -43,6 +43,8 @@ All of it. The repository's first commit is 1 December 2026, the day the hackath
 2. Chaos mode: the swipe feed, demo ledger, real-order queue with fill tracking, stake and session cap, hold-to-arm.
 3. Ticket card design with team crests, league logos and a plain-English sentence; natural kickoff times in the viewer's own zone.
 4. League picker and ending-first ordering; home page opens on live games with prices before any wallet is connected.
+5. Combo slip: swipes in combo mode build legs, priced and placed as one Jupiter combo order.
+6. Brand: the product became Evens on 2 December, with a slate and floodlight-orange system, scoreboard type, an equals-sign mark drawn in Affinity, team crests and colour washes on every card, and both light and dark modes.
 
 Open-source components: Next.js, TanStack Query, Solana wallet-adapter. League and team logos are from the leagues and from Polymarket's market images.
 

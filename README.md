@@ -1,4 +1,4 @@
-# Game Day
+# Evens
 
 One live board for every sports prediction-market position a wallet holds on Solana, next to the score.
 
