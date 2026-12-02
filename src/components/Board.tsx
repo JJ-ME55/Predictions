@@ -37,7 +37,7 @@ function ChaosHero({ live, crests }: { live: number | undefined; crests: string[
   return (
     <Link
       href="/chaos"
-      className="group relative block overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong"
+      className="sweep group relative block overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong"
     >
       <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(105deg, transparent 58%, rgba(232,236,242,0.04) 58%)" }} />
       <Mark size={220} className="pointer-events-none absolute -right-5 -top-8 opacity-[0.07]" />

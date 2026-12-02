@@ -32,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${text.variable} ${figures.variable} ${display.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <div className="atmosphere" aria-hidden />
         <Providers>{children}</Providers>
         <Analytics />
       </body>
