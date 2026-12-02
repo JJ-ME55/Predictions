@@ -10,8 +10,8 @@
   --fg: #e8ecf2;
   --fg-dim: #8a97ab;
   --fg-mute: #55637a;
-  --live: #f5a524;
-  --live-dim: rgba(245, 165, 36, 0.14);
+  --live: #ff8c1a;
+  --live-dim: rgba(255, 140, 26, 0.16);
   --up: #8a97ab;
   --up-dim: rgba(138, 151, 171, 0.14);
   --win: #3dbe8b;
@@ -30,8 +30,8 @@
     --fg: #0f1620;
     --fg-dim: #5b6778;
     --fg-mute: #8a97ab;
-    --live: #c97d0a;
-    --live-dim: rgba(201, 125, 10, 0.12);
+    --live: #c4660a;
+    --live-dim: rgba(196, 102, 10, 0.12);
     --up: #5b6778;
     --up-dim: rgba(91, 103, 120, 0.12);
     --win: #1e8a5f;
@@ -49,8 +49,8 @@
   --fg: #0f1620;
   --fg-dim: #5b6778;
   --fg-mute: #8a97ab;
-  --live: #c97d0a;
-  --live-dim: rgba(201, 125, 10, 0.12);
+  --live: #c4660a;
+  --live-dim: rgba(196, 102, 10, 0.12);
   --up: #5b6778;
   --up-dim: rgba(91, 103, 120, 0.12);
   --win: #1e8a5f;

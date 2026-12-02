@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#F5A524"/>
-  <g transform="translate(12 12) scale(1.6667)" fill="none" stroke="#0F1620">
-    <defs><clipPath id="m"><rect x="2" y="2" width="20" height="20" rx="5"/></clipPath></defs>
-    <rect x="2" y="2" width="20" height="20" rx="5" stroke-width="2.4"/>
-    <polygon points="2,6 2,22 18,22" fill="#0F1620" stroke="none" clip-path="url(#m)"/>
+  <rect width="64" height="64" rx="14" fill="#FF8C1A"/>
+  <g transform="translate(10 10) scale(1.8333)" fill="#0F1620">
+    <path d="M6 4h17l-3 6H3z"/>
+    <path d="M4 14h17l-3 6H1z"/>
   </g>
 </svg>

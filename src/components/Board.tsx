@@ -186,7 +186,7 @@ export function Board() {
 
       <footer className="mt-12 border-t border-line pt-4 text-[11px] leading-relaxed text-mute">
         Prediction markets by Jupiter on Solana. Orders are filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Not
-        available from the US or South Korea. Not financial advice. Game Day never holds funds or keys.{" "}
+        available from the US or South Korea. Not financial advice. Evens never holds funds or keys.{" "}
         <a href="/terms" className="underline underline-offset-2 hover:text-fg">
           Terms
         </a>

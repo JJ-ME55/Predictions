@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Terms — Game Day" };
+export const metadata: Metadata = { title: "Terms — Evens" };
 
 export default function Terms() {
   return (
@@ -12,9 +12,9 @@ export default function Terms() {
       <h1 className="display mt-4 text-5xl font-bold text-fg">Terms</h1>
       <p className="mt-2 text-xs text-mute">Last updated 1 December 2026</p>
 
-      <h2 className="display mt-8 text-2xl font-bold text-fg">What Game Day is</h2>
+      <h2 className="display mt-8 text-2xl font-bold text-fg">What Evens is</h2>
       <p className="mt-2">
-        Game Day is an interface. It reads prediction-market positions and scores from Jupiter&apos;s Prediction API and
+        Evens is an interface. It reads prediction-market positions and scores from Jupiter&apos;s Prediction API and
         shows them grouped by game. It does not hold funds, keys, or positions, and it does not run a market.
       </p>
 
@@ -22,7 +22,7 @@ export default function Terms() {
       <p className="mt-2">
         Buy, sell and claim actions build a transaction through Jupiter and hand it to your wallet. Nothing happens unless
         you sign it. Orders are market orders filled by Jupiter&apos;s keeper; the price shown in the quote can move before the
-        fill, within the slippage Jupiter allows. Fees are Jupiter&apos;s and the underlying venue&apos;s. Game Day charges no
+        fill, within the slippage Jupiter allows. Fees are Jupiter&apos;s and the underlying venue&apos;s. Evens charges no
         fee today.
       </p>
 
@@ -34,14 +34,14 @@ export default function Terms() {
 
       <h2 className="display mt-8 text-2xl font-bold text-fg">No advice, no guarantees</h2>
       <p className="mt-2">
-        Nothing on Game Day is financial advice. Scores, prices, profit and loss, best and worst case figures come from
-        third-party data and can be late, wrong, or missing. Use them as a convenience, not as the record. Game Day is
+        Nothing on Evens is financial advice. Scores, prices, profit and loss, best and worst case figures come from
+        third-party data and can be late, wrong, or missing. Use them as a convenience, not as the record. Evens is
         provided as is, without warranty.
       </p>
 
       <h2 className="display mt-8 text-2xl font-bold text-fg">Privacy</h2>
       <p className="mt-2">
-        Game Day stores the wallet address you are viewing in your browser only. It uses Vercel Analytics for anonymous
+        Evens stores the wallet address you are viewing in your browser only. It uses Vercel Analytics for anonymous
         page-view counts. No accounts, no cookies for tracking, no sale of data.
       </p>
     </main>

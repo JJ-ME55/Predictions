@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Game Day — pick a side on any live game";
+export const alt = "Evens — pick a side on any live game";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,11 +21,11 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#e8ecf2">
-            <rect x="2" y="2" width="20" height="20" rx="5" strokeWidth="2" />
-            <polygon points="2,6 2,22 18,22" fill="#e8ecf2" stroke="none" />
+          <svg width="76" height="76" viewBox="0 0 24 24" fill="#e8ecf2">
+            <path d="M6 4h17l-3 6H3z" />
+            <path d="M4 14h17l-3 6H1z" />
           </svg>
-          <div style={{ display: "flex", fontSize: 44, fontWeight: 800, letterSpacing: "0.12em" }}>GAME DAY</div>
+          <div style={{ display: "flex", fontSize: 52, fontWeight: 800, letterSpacing: "0.04em" }}>EVENS</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", fontSize: 112, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.01em" }}>Pick a side.</div>
@@ -33,7 +33,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#55637a" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 12, height: 12, borderRadius: 6, background: "#f5a524" }} />
+            <span style={{ width: 12, height: 12, borderRadius: 6, background: "#ff8c1a" }} />
             LIVE · ON SOLANA
           </span>
           <span>Built on Jupiter Prediction</span>

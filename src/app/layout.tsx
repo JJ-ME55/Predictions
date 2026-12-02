@@ -14,11 +14,11 @@ const display = Big_Shoulders({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://gameday-sigma.vercel.app"),
-  title: "Game Day — your prediction positions, live",
+  title: "Evens — pick a side on any live game",
   description:
     "One live board for every sports prediction-market position a wallet holds on Solana, with scores, exposure and related markets.",
   openGraph: {
-    title: "Game Day",
+    title: "Evens",
     description: "Every sports prediction position you hold, next to the score. Buy, sell and claim from the card.",
     type: "website",
   },
