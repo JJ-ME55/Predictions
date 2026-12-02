@@ -16,7 +16,7 @@ const COMMIT_UP_PX = 90;
 function Pill({ children, on, color }: { children: React.ReactNode; on?: boolean; color?: string | null }) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 align-middle font-semibold transition-colors"
+      className="display inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-0.5 align-middle text-[1.35em] font-bold leading-tight transition-colors"
       style={{
         borderColor: on ? (color ?? "var(--fg)") : "var(--line)",
         background: on ? (tint(color) ?? "var(--bg-raised)") : "var(--bg)",
@@ -153,22 +153,51 @@ export function SwipeCard({
         Skip
       </div>
 
+      {/* Pick stamp */}
+      {focus ? (
+        <div
+          className="display pointer-events-none absolute left-1/2 top-[18%] z-10 -translate-x-1/2 rounded-lg border-4 bg-card/80 px-4 pb-1 pt-2 text-6xl font-bold leading-none"
+          style={{
+            borderColor: focus.color ?? "var(--fg)",
+            color: focus.color ?? "var(--fg)",
+            opacity: Math.max(0.5, strength),
+            transform: `translateX(-50%) rotate(${shown === "left" ? -10 : 10}deg) scale(${0.85 + 0.15 * strength})`,
+          }}
+        >
+          {focus.abbr ?? focus.name}
+        </div>
+      ) : null}
+
       {/* The ticket */}
       <div className="ticket relative flex min-h-0 flex-1 flex-col text-fg">
         {/* Top stub */}
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2">
-          {/* Faint team crests behind the sentence */}
+          {/* Each half of the card wears its team's colour; the picked side turns it up */}
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 w-3/5 transition-opacity"
+            style={{
+              background: `linear-gradient(100deg, ${card.left.color ?? "var(--line-strong)"} 0%, transparent 70%)`,
+              opacity: shown === "left" ? 0.6 : shown === "right" ? 0.08 : 0.28,
+            }}
+          />
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-3/5 transition-opacity"
+            style={{
+              background: `linear-gradient(-100deg, ${card.right.color ?? "var(--line-strong)"} 0%, transparent 70%)`,
+              opacity: shown === "right" ? 0.6 : shown === "left" ? 0.08 : 0.28,
+            }}
+          />
           <Crest
             src={crestUrl(card.league, card.left.abbr, card.left.imageUrl)}
             fallback={card.left.imageUrl}
             side="left"
-            opacity={shown === "left" ? 0.45 : shown === "right" ? 0.08 : 0.2}
+            opacity={shown === "left" ? 0.95 : shown === "right" ? 0.12 : 0.55}
           />
           <Crest
             src={crestUrl(card.league, card.right.abbr, card.right.imageUrl)}
             fallback={card.right.imageUrl}
             side="right"
-            opacity={shown === "right" ? 0.45 : shown === "left" ? 0.08 : 0.2}
+            opacity={shown === "right" ? 0.95 : shown === "left" ? 0.12 : 0.55}
           />
           <div className="relative flex items-center justify-between text-xs text-dim">
             <span className="flex items-center gap-2">
@@ -184,10 +213,10 @@ export function SwipeCard({
               </span>
             ) : null}
           </div>
-          <h3 className="relative mt-3 text-center text-2xl font-extrabold leading-tight">{card.title}</h3>
-          {score?.score ? <div className="display mt-1 text-center text-5xl font-bold leading-none">{score.score}</div> : null}
+          <h3 className="display relative mt-3 text-center text-4xl font-bold leading-[0.95]">{card.title}</h3>
+          {score?.score ? <div className="display relative mt-2 text-center text-7xl font-bold leading-none">{score.score}</div> : null}
 
-          <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center text-xl leading-[2.2] text-dim sm:text-2xl">
+          <div className="relative flex flex-1 flex-col items-center justify-center gap-2 py-3 text-center text-lg leading-[2.1] text-fg sm:text-xl">
             <div>
               {focus ? (
                 <>

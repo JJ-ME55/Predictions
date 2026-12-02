@@ -33,12 +33,12 @@ function ChaosHero({ live }: { live: number | undefined }) {
     >
       <div className="flex items-center justify-between gap-4 px-5 py-4">
         <div className="min-w-0">
-          <div className="display text-3xl font-bold leading-none">Chaos mode</div>
+          <div className="display text-4xl font-bold leading-none">Chaos mode</div>
           <div className="mt-1.5 text-sm text-dim">
-            Swipe through {live != null && live > 0 ? <span className="text-fg">{live} live {live === 1 ? "game" : "games"}</span> : "what's on"}. Right or left backs a side, up skips.
+            Swipe through {live != null && live > 0 ? <span className="num font-semibold text-live">{live} live {live === 1 ? "game" : "games"}</span> : "what's on"}. Right or left backs a side, up skips.
           </div>
         </div>
-        <span className="shrink-0 rounded-md bg-live px-4 py-2 text-sm font-bold text-bg">Go</span>
+        <span className="display shrink-0 rounded-md bg-live px-5 py-2 text-2xl font-bold leading-none text-bg">Go</span>
       </div>
     </Link>
   );

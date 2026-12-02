@@ -101,15 +101,12 @@ export function SideButton({
     <button
       onClick={onClick}
       title={title}
-      className={`num flex h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-lg border bg-bg px-2.5 leading-tight text-fg transition-colors ${
+      className={`num flex h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-lg border border-l-4 bg-bg px-2.5 leading-tight text-fg transition-colors ${
         held ? "" : "border-line hover:border-line-strong"
       }`}
-      style={held ? { borderColor: color ?? "var(--line-strong)", background: tint(color) ?? "var(--bg)" } : undefined}
+      style={held ? { borderColor: color ?? "var(--line-strong)", background: tint(color) ?? "var(--bg)" } : { borderLeftColor: color ?? "var(--line-strong)" }}
     >
-      <span className="flex w-full min-w-0 items-center gap-1.5 text-left text-sm font-semibold">
-        <TeamChip color={color} />
-        <span className="truncate">{label}</span>
-      </span>
+      <span className="display w-full truncate text-left text-xl font-bold leading-none">{label}</span>
       <span className="text-[11px] text-dim">
         {cents}¢ <span className="text-mute">{mult(cents / 100)}</span>
       </span>
