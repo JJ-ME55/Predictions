@@ -11,21 +11,28 @@ import { GamesList } from "./GamesList";
 import { TradeModal } from "./TradeModal";
 import { fmtUsd } from "@/lib/money";
 import { getOwner, getServerOwner, setOwner, subscribe } from "@/lib/ownerStore";
-import { buildDeck, FEED_LEAGUES, LEAGUE_META, type FeedLeague } from "@/lib/chaos";
+import { buildDeck, crestUrl, FEED_LEAGUES, LEAGUE_META, type FeedLeague } from "@/lib/chaos";
 import type { PredictionEvent } from "@/lib/types";
 
-/** How many games are live right now across the five leagues, for the Chaos hero. */
-function useLiveCount() {
+/** What is live right now across the five leagues: a count and the crests of the first few, for the Chaos hero. */
+function useLiveNow() {
   return useQuery({
     queryKey: ["events", "*", "live"],
     queryFn: () => fetch("/api/events?filter=live").then((r) => r.json()).then((d) => (d.data ?? []) as PredictionEvent[]),
     staleTime: 15_000,
     refetchInterval: 30_000,
-    select: (events) => buildDeck(events, { leagues: FEED_LEAGUES, skip: new Set() }).length,
+    select: (events) => {
+      const deck = buildDeck(events, { leagues: FEED_LEAGUES, skip: new Set() });
+      const crests = deck
+        .flatMap((c) => [crestUrl(c.league, c.left.abbr, c.left.imageUrl), crestUrl(c.league, c.right.abbr, c.right.imageUrl)])
+        .filter((u): u is string => !!u)
+        .slice(0, 8);
+      return { count: deck.length, crests };
+    },
   });
 }
 
-function ChaosHero({ live }: { live: number | undefined }) {
+function ChaosHero({ live, crests }: { live: number | undefined; crests: string[] }) {
   return (
     <Link
       href="/chaos"
@@ -38,7 +45,26 @@ function ChaosHero({ live }: { live: number | undefined }) {
             Swipe through {live != null && live > 0 ? <span className="num font-semibold text-live">{live} live {live === 1 ? "game" : "games"}</span> : "what's on"}. Right or left backs a side, up skips.
           </div>
         </div>
-        <span className="display shrink-0 rounded-md bg-live px-5 py-2 text-2xl font-bold leading-none text-bg">Go</span>
+        <div className="flex shrink-0 items-center gap-4">
+          {crests.length > 0 ? (
+            <div className="hidden items-center sm:flex">
+              {crests.map((u, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={u + i}
+                  src={u}
+                  alt=""
+                  className="h-9 w-9 rounded-full border-2 border-card bg-raised object-contain p-0.5"
+                  style={{ marginLeft: i === 0 ? 0 : -10 }}
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              ))}
+            </div>
+          ) : null}
+          <span className="display shrink-0 rounded-md bg-live px-5 py-2 text-2xl font-bold leading-none text-bg">Go</span>
+        </div>
       </div>
     </Link>
   );
@@ -71,7 +97,7 @@ export function Board() {
   const owner = useSyncExternalStore(subscribe, getOwner, getServerOwner);
   const { positions, scores, board } = useGameday(owner);
   const held = useMemo(() => new Set(board?.games.map((g) => g.eventId) ?? []), [board]);
-  const liveCount = useLiveCount();
+  const liveNow = useLiveNow();
   const [tab, setTab] = useState<Tab>("all");
   const leagues = tab === "all" ? [...FEED_LEAGUES] : [tab];
 
@@ -84,7 +110,7 @@ export function Board() {
       </header>
 
       <div className="mt-4">
-        <ChaosHero live={liveCount.data} />
+        <ChaosHero live={liveNow.data?.count} crests={liveNow.data?.crests ?? []} />
       </div>
 
       {owner ? (

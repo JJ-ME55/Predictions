@@ -1,7 +1,7 @@
 "use client";
 
 import { useRelatedEvents } from "@/hooks/useGameday";
-import { cardFor, whenLabel, type Card, type Side } from "@/lib/chaos";
+import { cardFor, crestUrl, whenLabel, type Card, type Side } from "@/lib/chaos";
 import { openTrade } from "@/lib/tradeStore";
 import { SideButton, Ticket, TicketHeader } from "./Ticket";
 
@@ -16,7 +16,7 @@ export function GamesList({ leagues, held, title }: { leagues: string[]; held: S
   return (
     <section className="mt-6">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="display text-lg font-semibold">{title}</h2>
+        <h2 className="display text-3xl font-bold leading-none">{title}</h2>
         <span className="text-xs text-mute">tap a side to buy</span>
       </div>
       {loading && cards.length === 0 ? (
@@ -27,7 +27,12 @@ export function GamesList({ leagues, held, title }: { leagues: string[]; held: S
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {cards.map(({ e, c }) => (
             <li key={c.eventId}>
-              <Ticket left={c.left.color} right={c.right.color} live={c.isLive}>
+              <Ticket
+                left={c.left.color}
+                right={c.right.color}
+                crests={[crestUrl(c.league, c.left.abbr, c.left.imageUrl), crestUrl(c.league, c.right.abbr, c.right.imageUrl)]}
+                live={c.isLive}
+              >
                 <TicketHeader
                   league={c.league}
                   title={c.title}

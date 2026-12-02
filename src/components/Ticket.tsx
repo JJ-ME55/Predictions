@@ -23,20 +23,56 @@ export function TeamChip({ color, className = "" }: { color: string | null | und
  * The ticket skin every game row on the home page shares with the Chaos card:
  * a slate card with a hairline, team colour only in the chips.
  */
+/** A crest that hides itself if the image 404s. */
+function RowCrest({ src, side }: { src: string | null; side: "left" | "right" }) {
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      onError={(e) => {
+        e.currentTarget.style.display = "none";
+      }}
+      className={`pointer-events-none absolute top-1/2 h-[150%] w-[38%] -translate-y-1/2 object-contain opacity-[0.22] ${side === "left" ? "object-left" : "object-right"}`}
+      style={{ [side]: "-10%" }}
+    />
+  );
+}
+
 export function Ticket({
+  left = null,
+  right = null,
+  crests,
   live,
   children,
   className = "",
 }: {
   left?: string | null;
   right?: string | null;
+  /** Crest image for each side; the row shows them faint at its edges, like the Chaos card. */
+  crests?: [string | null, string | null];
   live?: boolean;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <article className={`rounded-xl border bg-card px-4 py-3 text-fg ${live ? "border-line-strong" : "border-line"} ${className}`}>
-      {children}
+    <article className={`relative overflow-hidden rounded-xl border bg-card px-4 py-3 text-fg ${live ? "border-line-strong" : "border-line"} ${className}`}>
+      {crests ? (
+        <>
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/2 opacity-30"
+            style={{ background: `linear-gradient(100deg, ${left ?? "var(--line-strong)"} 0%, transparent 70%)` }}
+          />
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-30"
+            style={{ background: `linear-gradient(-100deg, ${right ?? "var(--line-strong)"} 0%, transparent 70%)` }}
+          />
+          <RowCrest src={crests[0]} side="left" />
+          <RowCrest src={crests[1]} side="right" />
+        </>
+      ) : null}
+      <div className="relative">{children}</div>
     </article>
   );
 }
@@ -74,9 +110,9 @@ export function TicketHeader({
             <span className="num ml-1 text-[11px]">{when}</span>
           ) : null}
         </div>
-        <h3 className="mt-1 truncate text-base font-bold leading-tight">{title}</h3>
+        <h3 className="display mt-1 truncate text-2xl font-bold leading-none">{title.replace(" vs. ", " v ")}</h3>
       </div>
-      {right ?? (score ? <div className="num shrink-0 text-2xl font-semibold leading-none">{score}</div> : null)}
+      {right ?? (score ? <div className="display shrink-0 text-4xl font-bold leading-none">{score}</div> : null)}
     </header>
   );
 }
