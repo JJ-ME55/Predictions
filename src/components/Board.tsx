@@ -29,19 +29,16 @@ function ChaosHero({ live }: { live: number | undefined }) {
   return (
     <Link
       href="/chaos"
-      className="group relative block overflow-hidden rounded-2xl p-[3px]"
-      style={{ background: "linear-gradient(120deg, #c6ff3e 0%, #3ddc97 45%, #4cc9f0 100%)" }}
+      className="group relative block overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong"
     >
-      <div className="flex items-center justify-between gap-4 rounded-[13px] bg-bg/90 px-5 py-4 transition-colors group-hover:bg-bg/80">
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
         <div className="min-w-0">
-          <div className="display text-2xl font-bold leading-none">
-            Chaos <span className="text-live">mode</span>
-          </div>
+          <div className="display text-3xl font-bold leading-none">Chaos mode</div>
           <div className="mt-1.5 text-sm text-dim">
             Swipe through {live != null && live > 0 ? <span className="text-fg">{live} live {live === 1 ? "game" : "games"}</span> : "what's on"}. Right or left backs a side, up skips.
           </div>
         </div>
-        <span className="display shrink-0 rounded-full bg-live px-4 py-2 text-sm font-bold text-black">Play →</span>
+        <span className="shrink-0 rounded-md bg-live px-4 py-2 text-sm font-bold text-bg">Go</span>
       </div>
     </Link>
   );
@@ -52,7 +49,7 @@ type Tab = "all" | FeedLeague;
 function LeagueTabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
   const pill = (on: boolean) =>
     `flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
-      on ? "border-live bg-live-dim text-live" : "border-line bg-raised text-dim hover:text-fg"
+      on ? "border-fg bg-fg text-bg" : "border-line bg-raised text-dim hover:text-fg"
     }`;
   return (
     <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
@@ -82,9 +79,7 @@ export function Board() {
     <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-4 sm:px-6">
       <TradeModal />
       <header className="flex items-center justify-between gap-3">
-        <h1 className="display text-2xl font-bold leading-none">
-          Game <span className="text-live">Day</span>
-        </h1>
+        <h1 className="wordmark text-lg leading-none">Game Day</h1>
         <WalletMenu owner={owner} onOwner={setOwner} />
       </header>
 
@@ -95,7 +90,7 @@ export function Board() {
       {owner ? (
         <section className="mt-6">
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="display text-lg font-semibold">Your picks</h2>
+            <h2 className="display text-2xl font-bold leading-none">Your picks</h2>
             <span className="num text-xs text-mute">
               {short(owner)}
               {scores.dataUpdatedAt ? ` · scores ${new Date(scores.dataUpdatedAt).toLocaleTimeString()}` : ""}
@@ -104,7 +99,7 @@ export function Board() {
           {positions.isPending ? (
             <p className="rounded-xl border border-line px-4 py-8 text-center text-sm text-dim">Loading positions…</p>
           ) : positions.error && !board ? (
-            <div className="rounded-xl border border-up/40 px-4 py-6 text-center text-sm text-up">
+            <div className="rounded-xl border border-line px-4 py-6 text-center text-sm text-dim">
               {positions.error.message}
               {!positions.isFetching ? (
                 <button onClick={() => positions.refetch()} className="ml-3 h-8 rounded-lg border border-line-strong px-3 text-xs text-fg">
@@ -115,7 +110,7 @@ export function Board() {
           ) : board ? (
             <>
               {positions.error ? (
-                <div className="mb-2 rounded-lg border border-up/40 bg-up-dim px-3 py-1.5 text-xs text-up">
+                <div className="mb-2 rounded-lg border border-line bg-raised px-3 py-1.5 text-xs text-dim">
                   {positions.error.message} Showing the last good data{positions.isFetching ? ", retrying…" : "."}
                 </div>
               ) : null}

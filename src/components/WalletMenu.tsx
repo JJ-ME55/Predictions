@@ -64,7 +64,7 @@ export function WalletMenu({ owner, onOwner }: { owner: string | null; onOwner: 
         }`}
         aria-label="Wallet menu"
       >
-        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${connected ? "bg-live text-black" : watching ? "bg-up text-black" : "bg-line-strong text-fg"}`}>
+        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold ${connected ? "bg-live text-bg" : watching ? "bg-up text-bg" : "bg-line-strong text-fg"}`}>
           {owner ? owner.slice(0, 2) : "○"}
         </span>
         {owner ? short(owner) : "Connect"}
@@ -94,7 +94,7 @@ export function WalletMenu({ owner, onOwner }: { owner: string | null; onOwner: 
                 setOpen(false);
                 setVisible(true);
               }}
-              className="h-10 w-full rounded-lg bg-live text-sm font-semibold text-black"
+              className="h-10 w-full rounded-lg bg-live text-sm font-semibold text-bg"
             >
               Connect wallet
             </button>

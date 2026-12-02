@@ -117,7 +117,7 @@ export function ChaosFeed() {
             className={`num h-8 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold ${
               session.comboMode ? "border-live bg-live-dim text-live" : "border-line-strong bg-raised text-fg"
             }`}
-            title="Combo mode: swipes build a slip instead of placing single bets"
+            title="Combo mode: swipes build a slip instead of placing single picks"
           >
             Combo{session.comboMode && session.slip.length ? ` · ${session.slip.length}` : ""}
           </button>
@@ -196,16 +196,16 @@ export function ChaosFeed() {
       {session.comboMode ? (
         <button
           onClick={() => setSheet("combo")}
-          className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl border border-live/60 bg-live-dim px-4 py-2.5 text-left"
+          className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-md items-center justify-between gap-3 rounded-2xl border border-line-strong bg-raised px-4 py-2.5 text-left"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="num shrink-0 text-[11px] font-semibold uppercase tracking-wider text-live">Slip</span>
+            <span className="num shrink-0 text-[11px] font-semibold uppercase tracking-wider text-dim">Slip</span>
             {session.slip.length === 0 ? (
               <span className="truncate text-xs text-dim">swipe to add legs</span>
             ) : (
               <span className="flex min-w-0 gap-1 overflow-hidden">
                 {session.slip.map((l) => (
-                  <span key={l.marketId} className="num shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: l.color ?? "#2563eb" }}>
+                  <span key={l.marketId} className="num shrink-0 rounded border bg-bg px-1.5 py-0.5 text-[11px] font-bold text-fg" style={{ borderColor: l.color ?? "var(--line-strong)" }}>
                     {l.abbr ?? l.side}
                   </span>
                 ))}
@@ -215,7 +215,7 @@ export function ChaosFeed() {
           <span className="num shrink-0 text-xs text-fg">
             {session.slip.length >= 2 ? (
               <>
-                {fmtUsd(session.stake)} → <span className="font-semibold text-win">~{fmtUsd(estimateCombo(session.slip, session.stake))}</span>
+                {fmtUsd(session.stake)} → <span className="font-semibold text-fg">~{fmtUsd(estimateCombo(session.slip, session.stake))}</span>
               </>
             ) : (
               <span className="text-mute">{session.slip.length === 1 ? "1 more leg" : ""}</span>
@@ -229,8 +229,8 @@ export function ChaosFeed() {
         <button
           onClick={() => top && !nudge && setNudge("left")}
           disabled={!top}
-          className="h-14 w-14 rounded-full border-2 text-lg font-black disabled:opacity-30"
-          style={{ borderColor: top?.left.color ?? "var(--line-strong)", color: top?.left.color ?? "var(--fg)" }}
+          className="h-14 w-14 rounded-full border bg-raised text-lg font-black text-fg disabled:opacity-30"
+          style={{ borderColor: top?.left.color ?? "var(--line-strong)" }}
           aria-label="Pick left side"
         >
           ←
@@ -246,8 +246,8 @@ export function ChaosFeed() {
         <button
           onClick={() => top && !nudge && setNudge("right")}
           disabled={!top}
-          className="h-14 w-14 rounded-full border-2 text-lg font-black disabled:opacity-30"
-          style={{ borderColor: top?.right.color ?? "var(--line-strong)", color: top?.right.color ?? "var(--fg)" }}
+          className="h-14 w-14 rounded-full border bg-raised text-lg font-black text-fg disabled:opacity-30"
+          style={{ borderColor: top?.right.color ?? "var(--line-strong)" }}
           aria-label="Pick right side"
         >
           →
@@ -257,7 +257,7 @@ export function ChaosFeed() {
       {sheet === "leagues" ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={() => setSheet(null)}>
           <div className="w-full max-w-md rounded-2xl border border-line-strong bg-card p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="display text-xl font-semibold">What are you into?</h3>
+            <h3 className="display text-3xl font-bold leading-none">What are you into?</h3>
             <p className="mt-1 text-xs text-mute">Live games first, the one ending soonest on top.</p>
             <ul className="mt-3 grid grid-cols-1 gap-2">
               {FEED_LEAGUES.map((l) => {
@@ -266,7 +266,7 @@ export function ChaosFeed() {
                   <li key={l}>
                     <button
                       onClick={() => toggleLeague(l)}
-                      className={`flex h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${on ? "border-live bg-live-dim" : "border-line bg-raised"}`}
+                      className={`flex h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${on ? "border-fg bg-raised" : "border-line bg-raised"}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={LEAGUE_META[l].logo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
@@ -274,7 +274,7 @@ export function ChaosFeed() {
                         <span className="block text-sm font-semibold text-fg">{LEAGUE_META[l].name}</span>
                         <span className="block text-[11px] text-mute">{LEAGUE_META[l].sport}</span>
                       </span>
-                      <span className={`num text-xs ${on ? "text-live" : "text-mute"}`}>{on ? "on" : "off"}</span>
+                      <span className={`num text-xs ${on ? "text-fg" : "text-mute"}`}>{on ? "on" : "off"}</span>
                     </button>
                   </li>
                 );
@@ -282,7 +282,7 @@ export function ChaosFeed() {
               <li>
                 <button
                   onClick={() => update({ allSports: !session.allSports })}
-                  className={`flex h-12 w-full items-center justify-between rounded-xl border px-3 text-sm ${session.allSports ? "border-live bg-live-dim text-live" : "border-line bg-raised text-dim"}`}
+                  className={`flex h-12 w-full items-center justify-between rounded-xl border px-3 text-sm ${session.allSports ? "border-fg bg-fg text-bg" : "border-line bg-raised text-dim"}`}
                 >
                   <span>Everything live, any sport</span>
                   <span className="num text-xs">{liveCount} live</span>

@@ -3,27 +3,40 @@
 import type { ReactNode } from "react";
 import { leagueMeta, mult } from "@/lib/chaos";
 
+/** Team colour as a translucent tint, for a held side. Anything that is not a 6-digit hex gets no tint. */
+export function tint(color: string | null | undefined): string | undefined {
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? `${color}22` : undefined;
+}
+
+/** The only place a team colour appears: a 10px chip beside the name. Never a fill. */
+export function TeamChip({ color, className = "" }: { color: string | null | undefined; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-block h-2.5 w-2.5 shrink-0 rounded-[2px] border border-line ${className}`}
+      style={{ background: color ?? "var(--line-strong)" }}
+    />
+  );
+}
+
 /**
  * The ticket skin every game row on the home page shares with the Chaos card:
- * a white stub with the two team colours as its edges, dark text inside.
+ * a slate card with a hairline, team colour only in the chips.
  */
 export function Ticket({
-  left,
-  right,
   live,
   children,
   className = "",
 }: {
-  left: string | null;
-  right: string | null;
+  left?: string | null;
+  right?: string | null;
   live?: boolean;
   children: ReactNode;
   className?: string;
 }) {
-  const bg = `linear-gradient(135deg, ${left ?? "#2b7fff"} 0%, ${right ?? "#ff4d8d"} 100%)`;
   return (
-    <article className={`rounded-2xl p-[3px] ${live ? "shadow-[0_0_0_2px_rgba(198,255,62,0.5)]" : ""} ${className}`} style={{ background: bg }}>
-      <div className="rounded-[13px] bg-white px-4 py-3 text-[#111]">{children}</div>
+    <article className={`rounded-xl border bg-card px-4 py-3 text-fg ${live ? "border-line-strong" : "border-line"} ${className}`}>
+      {children}
     </article>
   );
 }
@@ -47,28 +60,28 @@ export function TicketHeader({
   return (
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#8a8f98]">
+        <div className="flex items-center gap-1.5 text-xs text-dim">
           {l.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.logo} alt="" className="h-5 w-5 object-contain" />
+            <img src={l.logo} alt="" className="h-5 w-5 rounded-full bg-white object-contain p-px" />
           ) : null}
-          <span className="text-[#111]">{l.name}</span>
+          <span>{l.name}</span>
           {live ? (
-            <span className="ml-1 inline-flex items-center gap-1 text-[#16a34a]">
-              <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-[#16a34a]" /> Live
+            <span className="num ml-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-live">
+              <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-live" /> Live
             </span>
           ) : when ? (
-            <span className="ml-1 normal-case tracking-normal text-[#b45309]">{when}</span>
+            <span className="num ml-1 text-[11px]">{when}</span>
           ) : null}
         </div>
-        <h3 className="display mt-1 truncate text-lg font-bold leading-tight">{title}</h3>
+        <h3 className="mt-1 truncate text-base font-bold leading-tight">{title}</h3>
       </div>
-      {right ?? (score ? <div className="num display shrink-0 text-2xl font-bold leading-none">{score}</div> : null)}
+      {right ?? (score ? <div className="num shrink-0 text-2xl font-semibold leading-none">{score}</div> : null)}
     </header>
   );
 }
 
-/** Price button for one side of a game. */
+/** Price button for one side of a game. Team colour is a chip, and a hairline once held. */
 export function SideButton({
   label,
   cents,
@@ -88,16 +101,17 @@ export function SideButton({
     <button
       onClick={onClick}
       title={title}
-      className={`num flex h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-lg border px-2.5 leading-tight transition-colors ${
-        held ? "border-transparent text-white" : "border-[#e5e7eb] bg-[#f8f9fb] text-[#111] hover:border-[#c9ced6]"
+      className={`num flex h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-lg border bg-bg px-2.5 leading-tight text-fg transition-colors ${
+        held ? "" : "border-line hover:border-line-strong"
       }`}
-      style={held ? { background: color ?? "#111" } : undefined}
+      style={held ? { borderColor: color ?? "var(--line-strong)", background: tint(color) ?? "var(--bg)" } : undefined}
     >
-      <span className="w-full truncate text-left text-sm font-semibold" style={!held ? { color: color ?? undefined } : undefined}>
-        {label}
+      <span className="flex w-full min-w-0 items-center gap-1.5 text-left text-sm font-semibold">
+        <TeamChip color={color} />
+        <span className="truncate">{label}</span>
       </span>
-      <span className={`text-[11px] ${held ? "text-white/85" : "text-[#55606e]"}`}>
-        {cents}¢ <span className={held ? "text-white/60" : "text-[#8a8f98]"}>{mult(cents / 100)}</span>
+      <span className="text-[11px] text-dim">
+        {cents}¢ <span className="text-mute">{mult(cents / 100)}</span>
       </span>
     </button>
   );

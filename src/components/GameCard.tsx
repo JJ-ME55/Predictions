@@ -8,7 +8,7 @@ import { cents, fmtPct, fmtUsd } from "@/lib/money";
 import { whenLabel } from "@/lib/chaos";
 import { useEventMarkets } from "@/hooks/useGameday";
 import { openTrade } from "@/lib/tradeStore";
-import { Ticket, TicketHeader } from "./Ticket";
+import { TeamChip, Ticket, TicketHeader } from "./Ticket";
 
 function statusWhen(g: GameGroup): string | null {
   if (g.status === "upcoming") return whenLabel(g.beginAt);
@@ -24,32 +24,33 @@ function Row({ p, color }: { p: Position; color: string | null }) {
   const pnlPct = p.pnlUsdAfterFeesPercent ?? p.pnlUsdPercent;
   const resolved = p.marketMetadata?.result;
   const won = resolved != null && ((resolved === "yes") === p.isYes);
-  const tone = resolved ? (won ? "text-[#16a34a]" : "text-[#dc2626]") : pnl > 0 ? "text-[#16a34a]" : pnl < 0 ? "text-[#dc2626]" : "text-[#55606e]";
+  const tone = resolved ? (won ? "text-win" : "text-loss") : pnl > 0 ? "text-win" : pnl < 0 ? "text-loss" : "text-dim";
   return (
     <li className="py-2.5">
       <div className="flex items-center gap-2">
-        <span className="num shrink-0 rounded-md px-2 py-1 text-[11px] font-bold text-white" style={{ background: color ?? (side === "YES" ? "#2563eb" : "#db2777") }}>
+        <span className="num inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-bg px-2 py-1 text-[11px] font-bold text-fg">
+          <TeamChip color={color} />
           {side}
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {what}
-          {p.marketMetadata?.periodType ? <span className="ml-1 text-xs font-normal text-[#8a8f98]">{p.marketMetadata.periodType} {p.marketMetadata.periodNumber ?? ""}</span> : null}
+          {p.marketMetadata?.periodType ? <span className="ml-1 text-xs font-normal text-dim">{p.marketMetadata.periodType} {p.marketMetadata.periodNumber ?? ""}</span> : null}
         </span>
         <span className={`num shrink-0 text-sm font-semibold ${tone}`}>
           {resolved ? (won ? "WON" : "LOST") : fmtUsd(pnl, { sign: true })}
-          {!resolved ? <span className="ml-1 text-[11px] font-normal text-[#8a8f98]">{fmtPct(pnlPct)}</span> : null}
+          {!resolved ? <span className="ml-1 text-[11px] font-normal text-dim">{fmtPct(pnlPct)}</span> : null}
         </span>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <span className="num min-w-0 truncate text-[11px] text-[#8a8f98]">
+        <span className="num min-w-0 truncate text-[11px] text-dim">
           {fmtUsd(Number(p.sizeUsd) / 1e6)} at {cents(p.avgPriceUsd)} → now {cents(p.markPriceUsd)} · pays {fmtUsd(Number(p.payoutUsd) / 1e6)}
         </span>
         {p.claimable ? (
-          <button onClick={() => openTrade({ kind: "claim", position: p })} className="h-7 shrink-0 rounded-lg bg-[#16a34a] px-3 text-xs font-semibold text-white">
+          <button onClick={() => openTrade({ kind: "claim", position: p })} className="h-7 shrink-0 rounded-lg bg-live px-3 text-xs font-semibold text-bg">
             Claim
           </button>
         ) : !resolved && p.marketMetadata?.status === "open" ? (
-          <button onClick={() => openTrade({ kind: "sell", position: p })} className="h-7 shrink-0 rounded-lg border border-[#e5e7eb] px-3 text-xs font-semibold text-[#111] hover:bg-[#f3f4f6]">
+          <button onClick={() => openTrade({ kind: "sell", position: p })} className="h-7 shrink-0 rounded-lg border border-line px-3 text-xs font-semibold text-fg hover:bg-raised">
             Cash out
           </button>
         ) : null}
@@ -60,10 +61,10 @@ function Row({ p, color }: { p: Position; color: string | null }) {
 
 function MoreMarkets({ eventId, eventTitle, heldIds }: { eventId: string; eventTitle: string; heldIds: Set<string> }) {
   const q = useEventMarkets(eventId);
-  if (q.isPending) return <p className="text-xs text-[#8a8f98]">Loading markets…</p>;
-  if (q.error || !q.data?.markets) return <p className="text-xs text-[#8a8f98]">No extra markets.</p>;
+  if (q.isPending) return <p className="text-xs text-dim">Loading markets…</p>;
+  if (q.error || !q.data?.markets) return <p className="text-xs text-dim">No extra markets.</p>;
   const others = q.data.markets.filter((m) => !heldIds.has(m.marketId) && m.status === "open").slice(0, 12);
-  if (others.length === 0) return <p className="text-xs text-[#8a8f98]">You hold every open market on this game.</p>;
+  if (others.length === 0) return <p className="text-xs text-dim">You hold every open market on this game.</p>;
   return (
     <ul className="flex flex-wrap gap-1.5">
       {others.map((m) => {
@@ -71,14 +72,14 @@ function MoreMarkets({ eventId, eventTitle, heldIds }: { eventId: string; eventT
         const buy = (isYes: boolean) =>
           openTrade({ kind: "buy", marketId: m.marketId, eventTitle, marketTitle: label, isYes, priceUsd: isYes ? m.pricing.buyYesPriceUsd : m.pricing.buyNoPriceUsd });
         return (
-          <li key={m.marketId} className="num flex items-center gap-1 rounded-md border border-[#e5e7eb] bg-[#f8f9fb] py-0.5 pl-2 pr-0.5 text-[11px] text-[#55606e]">
-            <span className="text-[#111]">{label}</span>
-            {m.sportsMarketType ? <span className="text-[#8a8f98]">{m.sportsMarketType}</span> : null}
-            <button onClick={() => buy(true)} className="rounded px-1.5 py-0.5 text-[#2563eb] hover:bg-[#dbeafe]" title="Buy YES">
+          <li key={m.marketId} className="num flex items-center gap-1 rounded-md border border-line bg-bg py-0.5 pl-2 pr-0.5 text-[11px] text-dim">
+            <span className="text-fg">{label}</span>
+            {m.sportsMarketType ? <span className="text-dim">{m.sportsMarketType}</span> : null}
+            <button onClick={() => buy(true)} className="rounded px-1.5 py-0.5 text-fg hover:bg-raised" title="Buy YES">
               Y {cents(m.pricing.buyYesPriceUsd)}
             </button>
             {m.pricing.buyNoPriceUsd > 0 ? (
-              <button onClick={() => buy(false)} className="rounded px-1.5 py-0.5 text-[#db2777] hover:bg-[#fce7f3]" title="Buy NO">
+              <button onClick={() => buy(false)} className="rounded px-1.5 py-0.5 text-dim hover:bg-raised" title="Buy NO">
                 N {cents(m.pricing.buyNoPriceUsd)}
               </button>
             ) : null}
@@ -108,37 +109,37 @@ export function GameCard({ g }: { g: GameGroup }) {
         right={
           g.score?.score ? (
             <div className="shrink-0 text-right">
-              <div className="num display text-2xl font-bold leading-none">{g.score.score}</div>
-              {live && g.score.period ? <div className="num mt-0.5 text-[10px] text-[#8a8f98]">{g.score.period} {g.score.elapsed ?? ""}</div> : null}
+              <div className="display text-3xl font-bold leading-none">{g.score.score}</div>
+              {live && g.score.period ? <div className="num mt-0.5 text-[10px] text-dim">{g.score.period} {g.score.elapsed ?? ""}</div> : null}
             </div>
           ) : undefined
         }
       />
-      <ul className="mt-1 divide-y divide-[#eef0f3]">
+      <ul className="mt-1 divide-y divide-line">
         {g.positions.map((p) => (
           <Row key={p.pubkey} p={p} color={p.marketMetadata?.team?.color ?? null} />
         ))}
       </ul>
-      <footer className="flex items-center justify-between gap-2 border-t border-[#eef0f3] pt-2.5">
-        <span className="num text-xs text-[#55606e]">
+      <footer className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
+        <span className="num text-xs text-dim">
           {g.claimable > 0 ? (
-            <span className="text-[#16a34a]">{fmtUsd(g.claimable)} to claim</span>
+            <span className="text-win">{fmtUsd(g.claimable)} to claim</span>
           ) : (
             <>
-              now <span className={g.pnl >= 0 ? "text-[#16a34a]" : "text-[#dc2626]"}>{fmtUsd(g.pnl, { sign: true })}</span>
-              <span className="mx-1.5 text-[#c9ced6]">·</span>
-              if right <span className="text-[#16a34a]">{fmtUsd(g.bestCase - g.exposure, { sign: true })}</span>
-              <span className="mx-1.5 text-[#c9ced6]">·</span>
-              if wrong <span className="text-[#dc2626]">{fmtUsd(-g.exposure, { sign: true })}</span>
+              now <span className={g.pnl >= 0 ? "text-win" : "text-loss"}>{fmtUsd(g.pnl, { sign: true })}</span>
+              <span className="mx-1.5 text-mute">·</span>
+              if right <span className="text-win">{fmtUsd(g.bestCase - g.exposure, { sign: true })}</span>
+              <span className="mx-1.5 text-mute">·</span>
+              if wrong <span className="text-loss">{fmtUsd(-g.exposure, { sign: true })}</span>
             </>
           )}
         </span>
-        <button onClick={() => setOpen((v) => !v)} className="text-xs text-[#55606e] underline-offset-2 hover:underline">
+        <button onClick={() => setOpen((v) => !v)} className="text-xs text-dim underline-offset-2 hover:underline">
           {open ? "Hide" : "More on this game"}
         </button>
       </footer>
       {open ? (
-        <div className="border-t border-[#eef0f3] pt-3">
+        <div className="border-t border-line pt-3">
           <MoreMarkets eventId={g.eventId} eventTitle={g.title} heldIds={heldIds} />
         </div>
       ) : null}

@@ -15,24 +15,24 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "linear-gradient(180deg, #121922 0%, #0a0d12 100%)",
-          color: "#e8edf2",
+          background: "#0f1620",
+          color: "#e8ecf2",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 28, color: "#8b98a8" }}>
-          <div style={{ width: 14, height: 14, borderRadius: 7, background: "#c6ff3e" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 28, color: "#8a97ab" }}>
+          <div style={{ width: 14, height: 14, borderRadius: 7, background: "#f5a524" }} />
           LIVE · ON SOLANA
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", fontSize: 128, fontWeight: 700, lineHeight: 1 }}>
-            Game&nbsp;<span style={{ color: "#c6ff3e" }}>Day</span>
+            GAME DAY
           </div>
-          <div style={{ fontSize: 40, color: "#8b98a8", marginTop: 12 }}>
+          <div style={{ fontSize: 40, color: "#8a97ab", marginTop: 12 }}>
             Every sports prediction position you hold, next to the score.
           </div>
         </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#5c6876" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#55637a" }}>
           <span>Buy · sell · claim from the card</span>
           <span>Built on Jupiter Prediction</span>
         </div>

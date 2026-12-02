@@ -62,7 +62,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-3" onClick={onClose}>
       <div className="flex max-h-[88vh] w-full max-w-md flex-col rounded-t-2xl border border-line-strong bg-card sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <header className="flex items-baseline justify-between border-b border-line px-5 py-4">
-          <h3 className="display text-xl font-semibold">Combo slip</h3>
+          <h3 className="display text-3xl font-bold leading-none">Combo slip</h3>
           <span className="num text-xs text-mute">{legs.length} {legs.length === 1 ? "leg" : "legs"} · all must win</span>
         </header>
 
@@ -70,7 +70,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
           {legs.length === 0 ? <li className="py-8 text-center text-sm text-mute">Swipe a few games to add legs.</li> : null}
           {legs.map((l) => (
             <li key={l.marketId} className="flex items-center gap-3 py-2.5 text-sm">
-              <span className="num shrink-0 rounded-md px-2 py-1 text-[11px] font-bold text-white" style={{ background: l.color ?? "#2563eb" }}>
+              <span className="num shrink-0 rounded-md border bg-bg px-2 py-1 text-[11px] font-bold text-fg" style={{ borderColor: l.color ?? "var(--line-strong)" }}>
                 {l.abbr ?? l.side}
               </span>
               <div className="min-w-0 flex-1">
@@ -94,7 +94,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
               <button
                 key={v}
                 onClick={() => update({ stake: v as Stake })}
-                className={`num h-8 flex-1 rounded-full border text-xs font-semibold ${stake === v ? "border-live bg-live-dim text-live" : "border-line bg-raised text-fg"}`}
+                className={`num h-8 flex-1 rounded-full border text-xs font-semibold ${stake === v ? "border-fg bg-fg text-bg" : "border-line bg-raised text-fg"}`}
               >
                 {fmtUsd(v).replace(".00", "")}
               </button>
@@ -104,7 +104,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
           <div className="num mt-4 flex items-end justify-between">
             <div>
               <div className="text-[11px] uppercase tracking-wider text-mute">{c.quote ? "Pays if all win" : "Pays if all win (est.)"}</div>
-              <div className="display text-3xl font-bold text-win">{canPlace ? fmtUsd(pays) : "—"}</div>
+              <div className="num text-3xl font-semibold text-fg">{canPlace ? fmtUsd(pays) : "—"}</div>
             </div>
             <div className="text-right text-xs text-dim">
               {canPlace ? (

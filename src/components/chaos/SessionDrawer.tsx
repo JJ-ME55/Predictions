@@ -11,7 +11,7 @@ function status(p: Pick): { text: string; tone: string } {
     case "building":
       return { text: "quoting…", tone: "text-dim" };
     case "signing":
-      return { text: "sign in wallet", tone: "text-up" };
+      return { text: "sign in wallet", tone: "text-dim" };
     case "submitting":
       return { text: "sending…", tone: "text-dim" };
     case "confirming":
@@ -42,7 +42,7 @@ export function SessionDrawer({
       <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-2xl border border-line-strong bg-card sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <header className="border-b border-line px-5 py-4">
           <div className="flex items-baseline justify-between">
-            <h3 className="display text-xl font-semibold">This session</h3>
+            <h3 className="display text-3xl font-bold leading-none">This session</h3>
             <span className="num text-xs text-mute">{t.picks} picks</span>
           </div>
           <div className="num mt-3 grid grid-cols-3 gap-2 text-center">
@@ -56,7 +56,7 @@ export function SessionDrawer({
             </div>
             <div className="rounded-lg bg-raised px-2 py-2">
               <div className="text-[10px] uppercase tracking-wider text-mute">If all win</div>
-              <div className="text-base text-win">{fmtUsd(t.ifAllWin)}</div>
+              <div className="text-base text-fg">{fmtUsd(t.ifAllWin)}</div>
             </div>
           </div>
         </header>
@@ -66,15 +66,15 @@ export function SessionDrawer({
             <li key={c.id} className="py-2.5 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="flex min-w-0 flex-wrap items-center gap-1">
-                  <span className="num mr-1 text-[10px] font-semibold uppercase tracking-wider text-live">Combo</span>
+                  <span className="num mr-1 text-[10px] font-semibold uppercase tracking-wider text-dim">Combo</span>
                   {c.legs.map((l) => (
-                    <span key={l.marketId} className="num rounded px-1.5 py-0.5 text-[11px] font-bold text-white" style={{ background: l.color ?? "#2563eb" }}>
+                    <span key={l.marketId} className="num rounded border bg-bg px-1.5 py-0.5 text-[11px] font-bold text-fg" style={{ borderColor: l.color ?? "var(--line-strong)" }}>
                       {l.abbr ?? l.side}
                     </span>
                   ))}
                 </span>
                 <span className="num shrink-0 text-right">
-                  <div className="text-win">{fmtUsd(c.payout)}</div>
+                  <div className="text-fg">{fmtUsd(c.payout)}</div>
                   <div className="text-[11px] text-mute">{c.mode === "demo" ? "demo" : c.status === "failed" ? c.error ?? "failed" : "placed"}</div>
                 </span>
               </div>
