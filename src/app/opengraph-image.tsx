@@ -21,9 +21,9 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <svg width="76" height="76" viewBox="0 0 24 24" fill="#e8ecf2">
-            <path d="M6 4h17l-3 6H3z" />
-            <path d="M4 14h17l-3 6H1z" />
+          <svg width="76" height="76" viewBox="0 0 25 24" fill="#e8ecf2">
+            <path d="M3 10L6 4h15.5c1.5 0 2.5-.4 3.1-1-1.4 3.2-4.2 6.2-8.1 7z" />
+            <path d="M1 20l3-6h15.5c1.5 0 2.5-.4 3.1-1-1.4 3.2-4.2 6.2-8.1 7z" />
           </svg>
           <div style={{ display: "flex", fontSize: 52, fontWeight: 800, letterSpacing: "0.04em" }}>EVENS</div>
         </div>
