@@ -1,12 +1,12 @@
 /**
- * The Evens mark: two slanted bars with a swept tail, an italic equals sign.
+ * The Evens mark: two slanted bars, the tail eased off, an italic equals sign.
  * Evens is the fair price, 1/1, and the two bars are the two sides of a game.
  * One colour, from currentColor. Drawn on a 25 x 24 grid; holds at 16px.
  * Source: evens-mark.afdesign on the Desktop.
  */
 export const MARK_PATHS = [
-  "M3 10L6 4h15.5c1.5 0 2.5-.4 3.1-1-1.4 3.2-4.2 6.2-8.1 7z",
-  "M1 20l3-6h15.5c1.5 0 2.5-.4 3.1-1-1.4 3.2-4.2 6.2-8.1 7z",
+  "M3 10L6 4h16c1 0 1.8-.3 2.2-.7-.8 2.3-2.6 5.5-6.2 6.7z",
+  "M1 20l3-6h16c1 0 1.8-.3 2.2-.7-.8 2.3-2.6 5.5-6.2 6.7z",
 ] as const;
 
 export function Mark({ size = 24, className = "" }: { size?: number; className?: string }) {
