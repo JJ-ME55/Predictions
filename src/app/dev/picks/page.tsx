@@ -2,6 +2,7 @@
 
 // The "Your picks" ticket with a fake open position, so the row and its Cash out
 // button can be judged without a funded wallet. Dev only.
+import { useEffect, useState } from "react";
 import { GameCard } from "@/components/GameCard";
 import type { GameGroup } from "@/lib/gameday";
 import type { Position } from "@/lib/types";
@@ -65,6 +66,10 @@ const live: GameGroup = { ...upcoming, eventId: "e2", status: "live", score: { s
 const settled: GameGroup = { ...upcoming, eventId: "e3", status: "final", positions: [won, lost], exposure: 0, value: 0, pnl: 0, bestCase: 0, claimable: 7.86 };
 
 export default function PicksStages() {
+  // Rendered after mount: the fake data reads the clock, which Next refuses to prerender.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  if (!ready) return null;
   return (
     <main className="min-h-screen bg-bg p-6 text-fg">
       <h1 className="display text-3xl font-bold">Your picks · open, live, settled</h1>
