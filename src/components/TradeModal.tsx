@@ -7,6 +7,7 @@ import { getServerTrade, getTrade, openTrade, subscribeTrade, type TradeRequest 
 import { useTrade } from "@/hooks/useTrade";
 import { cents, fmtUsd, usd } from "@/lib/money";
 import { sideLabel } from "@/lib/gameday";
+import { TopUpButton } from "@/components/TopUpButton";
 
 function Line({ k, v, tone }: { k: string; v: string; tone?: "win" | "loss" | "dim" }) {
   return (
@@ -98,6 +99,15 @@ export function TradeModal() {
                   Get quote
                 </button>
               </form>
+            ) : null}
+            {req.kind === "buy" && (t.step === "idle" || (t.step === "error" && !t.signed)) ? (
+              <TopUpButton
+                className="mt-3"
+                usd={Math.max(5, Number(amount) || 0)}
+                label={t.step === "error" && /USDC/.test(t.error ?? "") ? `Swap SOL for ${fmtUsd(Math.max(5, Number(amount) || 0))} USDC and retry` : undefined}
+                primary={t.step === "error" && /USDC/.test(t.error ?? "")}
+                onDone={() => t.build("/api/trade/order", { ownerPubkey: me, marketId: req.marketId, isYes: req.isYes, usd: Number(amount) })}
+              />
             ) : null}
 
             {t.step === "building" ? <p className="mt-4 text-sm text-dim">Building transaction…</p> : null}

@@ -5,6 +5,7 @@ import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
 import { STAKES, type Stake } from "@/lib/chaos";
 import { spent, update, type ChaosSession } from "@/lib/chaosStore";
 import { fmtUsd } from "@/lib/money";
+import { TopUpButton } from "@/components/TopUpButton";
 
 const HOLD_MS = 900;
 
@@ -96,6 +97,12 @@ export function StakeSheet({ session, canTrade, onClose }: { session: ChaosSessi
             <span className="relative">Hold to arm real trades</span>
           </button>
         )}
+        {canTrade ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <div className="mb-1 text-[11px] uppercase tracking-widest text-mute">Only holding SOL?</div>
+            <TopUpButton usd={session.stake} label={`Swap SOL for ${fmtUsd(session.stake)} USDC`} />
+          </div>
+        ) : null}
 
         <div className="mt-5 flex justify-end">
           <button onClick={onClose} className="h-9 rounded-lg bg-live px-4 text-sm font-semibold text-black">
