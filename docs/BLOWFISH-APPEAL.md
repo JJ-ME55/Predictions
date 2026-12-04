@@ -4,13 +4,13 @@ Where to post: open a new issue at https://github.com/blowfishxyz/blocklist/issu
 
 ---
 
-**Title:** False positive: gameday-sigma.vercel.app (Evens, Solana prediction-market front end) blocked "Scam site detected" in Phantom
+**Title:** False positive: gameday-sigma.vercel.app (Evens, Solana prediction-market front end) blocked "Scam site detected" in Solflare
 
 **Domain:** `gameday-sigma.vercel.app`
 **Reported by:** Evens, [YOUR CONTACT EMAIL]
 **Source:** https://github.com/JJ-ME55/Predictions (public)
 
-Phantom mobile blocks every transaction from our site with "Scam site detected. We blocked the transaction to protect your assets." The dApp receives the block as a user cancel. The domain is not on the Phantom blocklist (phantom/blocklist, checked 4 Dec 2026), so this is the transaction-time verdict.
+Solflare mobile (iOS, in-app browser) blocks every transaction from our site with "Scam site detected. We blocked the transaction to protect your assets." The dApp receives the block as a user cancel. The domain is not on the public Phantom blocklist (phantom/blocklist, checked 4 Dec 2026), and the wording matches the Blowfish verdict other reporters here have seen in Solflare, so we believe it is the transaction-time scan.
 
 ### What the dApp asks the wallet to sign
 
@@ -28,6 +28,6 @@ The site is a hackathon entry for the Solana Foundation "Perps and Prediction Ma
 
 ### Example
 
-[PASTE: date/time UTC, wallet app and version, market name, and a Solscan link to the same order placed through jup.ag/predictions if you have one]
+[PASTE: date/time UTC (first seen 4 Dec 2026 about 06:35 UK), Solflare iOS version, market name (Blackhawks v Blues, NHL), and a Solscan link to the same order placed through jup.ag/predictions if you have one]
 
 We would appreciate a review and removal of the flag. Happy to provide anything else needed.
