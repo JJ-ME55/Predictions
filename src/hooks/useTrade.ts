@@ -29,6 +29,7 @@ export interface BuiltTx {
   order?: OrderPreview;
   position?: { payoutAmountUsd?: string };
   message?: string;
+  paidWith?: "JupUSD" | "USDC";
 }
 
 export type TradeStep = "idle" | "building" | "review" | "signing" | "submitting" | "confirming" | "done" | "error";
@@ -140,8 +141,8 @@ export function useTrade() {
       set((p) => {
         if (/reject|denied|cancel|block/i.test(msg)) return { ...p, step: "error", signed: false, error: friendlySignError(msg) };
         // Signed but not confirmed: the transaction may still land. Never offer a re-sign.
-        const note = p.signed ? " You already signed this order; check your wallet history or Solscan before trying again." : "";
-        return { ...p, step: "error", error: msg + note };
+        const note = p.signed ? ". You already signed this order; check your wallet history or Solscan before trying again." : "";
+        return { ...p, step: "error", error: msg.replace(/\.?$/, "") + note };
       });
     }
   }, [s.built, s.signed, publicKey, signTransaction, qc]);

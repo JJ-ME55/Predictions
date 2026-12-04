@@ -46,11 +46,11 @@ function Row({ p, color }: { p: Position; color: string | null }) {
           {fmtUsd(Number(p.sizeUsd) / 1e6)} at {cents(p.avgPriceUsd)} → now {cents(p.markPriceUsd)} · pays {fmtUsd(Number(p.payoutUsd) / 1e6)}
         </span>
         {p.claimable ? (
-          <button onClick={() => openTrade({ kind: "claim", position: p })} className="h-7 shrink-0 rounded-lg bg-live px-3 text-xs font-semibold text-bg">
+          <button onClick={() => openTrade({ kind: "claim", position: p })} className="h-8 shrink-0 rounded-lg bg-live px-3 text-xs font-semibold text-bg">
             Claim
           </button>
         ) : !resolved && p.marketMetadata?.status === "open" ? (
-          <button onClick={() => openTrade({ kind: "sell", position: p })} className="h-7 shrink-0 rounded-lg border border-line px-3 text-xs font-semibold text-fg hover:bg-raised">
+          <button onClick={() => openTrade({ kind: "sell", position: p })} className="h-8 shrink-0 rounded-lg bg-fg px-3 text-xs font-semibold text-bg hover:opacity-90">
             Cash out
           </button>
         ) : null}
