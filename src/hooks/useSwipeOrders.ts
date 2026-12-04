@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { friendlyApiError, friendlySignError } from "@/lib/tradeErrors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
@@ -17,7 +18,7 @@ const b64 = {
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j?.message ?? j?.error ?? `HTTP ${r.status}`);
+  if (!r.ok) throw new Error(friendlyApiError(String(j?.message ?? j?.error ?? `HTTP ${r.status}`)));
   return j as T;
 }
 
@@ -60,7 +61,7 @@ export function useSwipeOrders() {
             signed = await signTransaction(tx);
           } catch (e) {
             const msg = (e as Error).message ?? String(e);
-            throw new Error(/reject|denied|cancel/i.test(msg) ? "Rejected in wallet" : msg);
+            throw new Error(friendlySignError(msg));
           }
           patchPick(pick.id, { status: "submitting" });
           const res = await post<{ status: string; signature: string | null; error: string | null }>("/api/trade/execute", {

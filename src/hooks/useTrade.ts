@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { friendlyApiError, friendlySignError } from "@/lib/tradeErrors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
@@ -46,7 +47,7 @@ const initial: State = { step: "idle", built: null, signature: null, fill: null,
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j?.message ?? j?.error ?? `HTTP ${r.status}`);
+  if (!r.ok) throw new Error(friendlyApiError(String(j?.message ?? j?.error ?? `HTTP ${r.status}`)));
   return j as T;
 }
 
@@ -137,7 +138,7 @@ export function useTrade() {
     } catch (e) {
       const msg = (e as Error).message ?? String(e);
       set((p) => {
-        if (/reject|denied|cancel/i.test(msg)) return { ...p, step: "error", signed: false, error: "Signature rejected in wallet." };
+        if (/reject|denied|cancel|block/i.test(msg)) return { ...p, step: "error", signed: false, error: friendlySignError(msg) };
         // Signed but not confirmed: the transaction may still land. Never offer a re-sign.
         const note = p.signed ? " You already signed this order; check your wallet history or Solscan before trying again." : "";
         return { ...p, step: "error", error: msg + note };
