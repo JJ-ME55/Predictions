@@ -68,8 +68,21 @@ const settled: GameGroup = { ...upcoming, eventId: "e3", status: "final", positi
 export default function PicksStages() {
   // Rendered after mount: the fake data reads the clock, which Next refuses to prerender.
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const [only, setOnly] = useState<string | null>(null);
+  useEffect(() => {
+    setOnly(new URLSearchParams(window.location.search).get("only"));
+    setReady(true);
+  }, []);
   if (!ready) return null;
+  // ?only=upcoming|live|settled films one card on its own, no heading.
+  const pick = only === "upcoming" ? upcoming : only === "live" ? live : only === "settled" ? settled : null;
+  if (pick) {
+    return (
+      <main className="min-h-screen bg-bg px-4 pt-4 text-fg">
+        <GameCard g={pick} />
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-bg p-6 text-fg">
       <h1 className="display text-3xl font-bold">Your picks · open, live, settled</h1>

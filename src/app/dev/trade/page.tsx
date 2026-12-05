@@ -2,7 +2,7 @@
 
 // Every stage of the trade dialog on one page, with fake data, so the copy and
 // button hierarchy can be judged side by side. Dev only: not linked from the app.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TradeDialog, type TradeDialogProps } from "@/components/TradeDialog";
 import type { TradeRequest } from "@/lib/tradeStore";
 import type { BuiltTx } from "@/hooks/useTrade";
@@ -117,6 +117,29 @@ const STAGES: Stage[] = [
 
 export default function TradeStages() {
   const [amount, setAmount] = useState("5");
+  // ?stage=<label> films one stage full-frame, as the real modal shows it.
+  const [only, setOnly] = useState<string | null>(null);
+  useEffect(() => setOnly(new URLSearchParams(window.location.search).get("stage")), []);
+  const one = only ? STAGES.find((s) => s.label === only) : null;
+  if (one) {
+    return (
+      <main className="min-h-screen bg-bg text-fg">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
+          <TradeDialog
+            {...base}
+            {...one.props}
+            amount={amount}
+            onAmount={setAmount}
+            onQuote={() => {}}
+            onRetry={() => {}}
+            onSign={() => {}}
+            onClose={() => {}}
+            walletButton={<span className="rounded-lg bg-live px-3 py-2 text-sm font-semibold text-bg">Select wallet</span>}
+          />
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-bg p-6 text-fg">
       <h1 className="display text-3xl font-bold">Trade dialog · every stage</h1>

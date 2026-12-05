@@ -7,6 +7,7 @@ import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { crestUrl } from "@/lib/chaos";
 
 // The share card: team colours, the legs, the price and what $10 pays. Drawn on demand.
+
 export const alt = "A slip on Evens";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

@@ -17,6 +17,9 @@ function onColor(hex: string | null): string {
   return lum > 0.45 ? "#0f1620" : "#e8ecf2";
 }
 
+// Every open resolves the slip from Jupiter for today's price: a blocking route, never prerendered.
+export const instant = false;
+
 type Props = PageProps<"/s/[code]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
