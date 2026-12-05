@@ -1,6 +1,5 @@
 // What is next after the hackathon build. Honest roadmap, not features pretending to exist.
 const ITEMS: { title: string; body: string }[] = [
-  { title: "Share a slip", body: "A card for your pick or combo, with a link that opens the same slip for whoever taps it." },
   { title: "Follow bettors", body: "Positions are public on-chain. Follow a wallet and see its picks as they land." },
   { title: "Leaderboard", body: "Ranked by settled P&L over a day, a week, a season. Every number provable on Solana." },
   { title: "More markets per game", body: "Spreads, totals and player props where Jupiter prices them, in the same ticket." },
