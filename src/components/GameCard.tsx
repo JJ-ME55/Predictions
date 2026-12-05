@@ -8,6 +8,7 @@ import { cents, fmtPct, fmtUsd } from "@/lib/money";
 import { whenLabel } from "@/lib/chaos";
 import { useEventMarkets } from "@/hooks/useGameday";
 import { openTrade } from "@/lib/tradeStore";
+import { ShareButton } from "./ShareButton";
 import { TeamChip, Ticket, TicketHeader } from "./Ticket";
 
 function statusWhen(g: GameGroup): string | null {
@@ -26,17 +27,25 @@ function Row({ p, color }: { p: Position; color: string | null }) {
   const won = resolved != null && ((resolved === "yes") === p.isYes);
   const tone = resolved ? (won ? "text-win" : "text-loss") : pnl > 0 ? "text-win" : pnl < 0 ? "text-loss" : "text-dim";
   const action = p.claimable ? (
-    <button onClick={() => openTrade({ kind: "claim", position: p })} className="h-9 w-full shrink-0 rounded-lg bg-live px-4 text-xs font-semibold text-bg sm:w-auto">
+    <button onClick={() => openTrade({ kind: "claim", position: p })} className="h-9 flex-1 rounded-lg bg-live px-4 text-xs font-semibold text-bg sm:flex-none">
       Claim {fmtUsd(Number(p.payoutUsd) / 1e6)}
     </button>
   ) : !resolved && p.marketMetadata?.status === "open" ? (
-    <button onClick={() => openTrade({ kind: "sell", position: p })} className="h-9 w-full shrink-0 rounded-lg bg-fg px-4 text-xs font-semibold text-bg hover:opacity-90 sm:w-auto">
+    <button onClick={() => openTrade({ kind: "sell", position: p })} className="h-9 flex-1 rounded-lg bg-fg px-4 text-xs font-semibold text-bg hover:opacity-90 sm:flex-none">
       Cash out
     </button>
   ) : null;
+  const share =
+    !resolved && p.marketMetadata?.status === "open" ? (
+      <ShareButton
+        legs={[{ eventId: p.eventId, marketId: p.marketId, isYes: p.isYes }]}
+        text={`I'm ${p.isYes ? "backing" : "fading"} ${side} at ${cents(p.avgPriceUsd)} on Evens. Back me or fade me:`}
+        label="Share"
+      />
+    ) : null;
   return (
     <li className="py-2.5">
-      {/* Line 1: side, team, P&L. Line 2: the money story, with the action beside it when it fits. */}
+      {/* Line 1: side, team, P&L. Line 2: the money story, with the actions beside it when they fit. */}
       <div className="flex items-center gap-2">
         <span className="num inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-bg px-2 py-1 text-[11px] font-bold text-fg">
           <TeamChip color={color} />
@@ -58,7 +67,10 @@ function Row({ p, color }: { p: Position; color: string | null }) {
           <span className="mx-1.5 text-mute">·</span>
           pays <span className={resolved && !won ? "text-mute line-through" : "text-fg"}>{fmtUsd(Number(p.payoutUsd) / 1e6)}</span>
         </span>
-        {action}
+        <span className="flex w-full items-center gap-2 sm:w-auto">
+          {share}
+          {action}
+        </span>
       </div>
     </li>
   );

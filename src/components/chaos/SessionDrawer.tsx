@@ -4,6 +4,8 @@ import Link from "next/link";
 import { sessionTotals, type Pick } from "@/lib/chaos";
 import { clearSession, type ChaosSession } from "@/lib/chaosStore";
 import { fmtUsd } from "@/lib/money";
+import { ShareButton } from "@/components/ShareButton";
+import { fmtMult } from "@/lib/share";
 
 function status(p: Pick): { text: string; tone: string } {
   if (p.mode === "demo") return { text: "demo", tone: "text-mute" };
@@ -78,7 +80,8 @@ export function SessionDrawer({
                   <div className="text-[11px] text-mute">{c.mode === "demo" ? "demo" : c.status === "failed" ? c.error ?? "failed" : "placed"}</div>
                 </span>
               </div>
-              <div className="num mt-0.5 text-[11px] text-mute">
+              <div className="num mt-0.5 flex items-center justify-between gap-2 text-[11px] text-mute">
+                <span>
                 {fmtUsd(c.stake)} · all {c.legs.length} must win
                 {c.signature ? (
                   <>
@@ -87,6 +90,14 @@ export function SessionDrawer({
                       tx
                     </a>
                   </>
+                ) : null}
+                </span>
+                {c.status !== "failed" ? (
+                  <ShareButton
+                    legs={c.legs.map((l) => ({ eventId: l.eventId, marketId: l.marketId, isYes: true }))}
+                    text={`My ${c.legs.length}-leg combo on Evens pays ${fmtMult(c.payout / c.stake)}. Take it or fade it:`}
+                    className="h-7 px-2 text-[11px]"
+                  />
                 ) : null}
               </div>
             </li>
@@ -114,9 +125,19 @@ export function SessionDrawer({
                     ) : null}
                   </div>
                 </div>
-                <div className="num shrink-0 text-right">
-                  <div className={pnl > 0 ? "text-win" : pnl < 0 ? "text-loss" : "text-dim"}>{p.status === "failed" ? "—" : fmtUsd(pnl, { sign: true })}</div>
-                  <div className={`text-[11px] ${s.tone}`}>{s.text}</div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {p.status !== "failed" ? (
+                    <ShareButton
+                      legs={[{ eventId: p.eventId, marketId: p.marketId, isYes: true }]}
+                      text={`I'm backing ${p.side} at ${Math.round(p.price * 100)}¢ on Evens. Back me or fade me:`}
+                      label=""
+                      className="h-7 w-7 justify-center px-0"
+                    />
+                  ) : null}
+                  <div className="num text-right">
+                    <div className={pnl > 0 ? "text-win" : pnl < 0 ? "text-loss" : "text-dim"}>{p.status === "failed" ? "—" : fmtUsd(pnl, { sign: true })}</div>
+                    <div className={`text-[11px] ${s.tone}`}>{s.text}</div>
+                  </div>
                 </div>
               </li>
             );

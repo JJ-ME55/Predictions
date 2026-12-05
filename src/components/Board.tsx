@@ -17,6 +17,8 @@ import { buildDeck, crestUrl, DEFAULT_LEAGUES, LEAGUE_META, SPORTS, sportOf } fr
 import { LeagueBadge } from "./LeagueBadge";
 import { FavouritesSheet } from "./FavouritesSheet";
 import { ComingSoon } from "./ComingSoon";
+import { useSharedSlip } from "@/hooks/useSharedSlip";
+import { openTrade } from "@/lib/tradeStore";
 import type { PredictionEvent } from "@/lib/types";
 
 /** What is live right now in the favourite leagues: a count and the crests of the first few, for the Chaos hero. */
@@ -136,6 +138,11 @@ export function Board() {
   const { positions, scores, board } = useGameday(owner);
   const held = useMemo(() => new Set(board?.games.map((g) => g.eventId) ?? []), [board]);
   const session = useSyncExternalStore(subscribeChaos, getSession, getServerSession);
+  // A share link for one pick opens the buy dialog on that side.
+  useSharedSlip((legs) => {
+    const l = legs[0];
+    openTrade({ kind: "buy", marketId: l.marketId, eventTitle: l.eventTitle, marketTitle: l.side, isYes: l.isYes, priceUsd: Math.round(l.price * 1e6) });
+  });
   const favourites = session.leagues.length ? session.leagues : [...DEFAULT_LEAGUES];
   const liveNow = useLiveNow(favourites);
   const [sport, setSport] = useState<string | null>(null);

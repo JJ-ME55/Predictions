@@ -13,11 +13,22 @@ import { SwipeCard, type Dir } from "./SwipeCard";
 import { StakeSheet } from "./StakeSheet";
 import { SessionDrawer } from "./SessionDrawer";
 import { ComboSheet } from "./ComboSheet";
+import { useSharedSlip } from "@/hooks/useSharedSlip";
+import { clearSlip } from "@/lib/chaosStore";
 
 export function ChaosFeed() {
   const { session, deck, scores, prices, liveCount, loading, error } = useChaos();
   const { place, canTrade, me } = useSwipeOrders();
   const [sheet, setSheet] = useState<"stake" | "session" | "leagues" | "combo" | null>(null);
+  // A share link for a combo replaces the slip with its legs and opens it.
+  useSharedSlip((legs) => {
+    clearSlip();
+    for (const l of legs) {
+      addSlipLeg({ marketId: l.marketId, eventId: l.eventId, title: l.eventTitle, side: l.side, abbr: l.abbr, color: l.color, price: l.price, league: l.league });
+    }
+    update({ comboMode: true });
+    setSheet("combo");
+  });
   const [nudge, setNudge] = useState<Dir | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 

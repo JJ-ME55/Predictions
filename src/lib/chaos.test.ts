@@ -156,3 +156,20 @@ test("people sports: surnames and clean titles", async () => {
   assert.equal(cleanTitle("atp", "Soma Bay 2: Svyatoslav Gulin vs Leo Borg"), "Svyatoslav Gulin v Leo Borg");
   assert.equal(cleanTitle("epl", "Chelsea FC vs. Liverpool FC"), "Chelsea FC v Liverpool FC");
 });
+
+test("share links round-trip and read like a person", async () => {
+  const { decodeSlip, encodeSlip, slipHeadline, slipMult } = await import("./share");
+  const legs = [
+    { eventId: "POLY-1", marketId: "POLY-1-0", isYes: true },
+    { eventId: "POLY-2", marketId: "POLY-2-1", isYes: false },
+  ];
+  const code = encodeSlip(legs);
+  assert.equal(code, "POLY-1:POLY-1-0,POLY-2:POLY-2-1.n");
+  assert.deepEqual(decodeSlip(code), legs);
+  assert.equal(decodeSlip("junk;drop"), null);
+  assert.equal(decodeSlip(""), null);
+  const shared = legs.map((l, i) => ({ ...l, league: "nhl", eventTitle: "A vs. B", side: i ? "B" : "A", abbr: null, color: null, imageUrl: null, price: 0.5, isLive: false, beginAt: null, fade: null, status: "open", result: null }));
+  assert.equal(slipMult(shared), 4);
+  assert.equal(slipHeadline(shared), "2-leg combo · 4.0x");
+  assert.equal(slipHeadline([shared[0]]), "Back A at 50¢");
+});

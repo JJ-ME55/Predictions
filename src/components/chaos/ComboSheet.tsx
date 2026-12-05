@@ -6,6 +6,8 @@ import { estimateCombo, mult, STAKES, type ComboRecord, type Stake } from "@/lib
 import { addCombo, removeSlipLeg, update, type ChaosSession } from "@/lib/chaosStore";
 import { useCombo } from "@/hooks/useCombo";
 import { fmtUsd } from "@/lib/money";
+import { ShareButton } from "@/components/ShareButton";
+import { fmtMult } from "@/lib/share";
 
 function useCountdown(iso: string | undefined) {
   const [left, setLeft] = useState<number | null>(null);
@@ -63,7 +65,16 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
       <div className="flex max-h-[88vh] w-full max-w-md flex-col rounded-t-2xl border border-line-strong bg-card sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <header className="flex items-baseline justify-between border-b border-line px-5 py-4">
           <h3 className="display text-3xl font-bold leading-none">Combo slip</h3>
-          <span className="num text-xs text-mute">{legs.length} {legs.length === 1 ? "leg" : "legs"} · all must win</span>
+          <span className="flex items-center gap-2">
+            <span className="num text-xs text-mute">{legs.length} {legs.length === 1 ? "leg" : "legs"} · all must win</span>
+            {legs.length >= 2 ? (
+              <ShareButton
+                legs={legs.map((l) => ({ eventId: l.eventId, marketId: l.marketId, isYes: true }))}
+                text={`My ${legs.length}-leg combo on Evens pays ${fmtMult(est / stake)}. Take it or fade it:`}
+                className="h-7 px-2 text-[11px]"
+              />
+            ) : null}
+          </span>
         </header>
 
         <ul className="divide-y divide-line overflow-y-auto px-5">
