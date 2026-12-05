@@ -72,6 +72,14 @@ export function sideLabel(league: string, name: string, abbr: string | null): st
   return abbr ?? name;
 }
 
+/** "Chelsea FC" -> "Chelsea", "AFC Bournemouth" -> "Bournemouth", "RC Celta de Vigo" -> "Celta de Vigo". */
+export function shortName(name: string): string {
+  return name
+    .replace(/^(FC|AFC|CF|SC|RC|RCD|SV|VfB|VfL|SS|AS|AC|US|UD|CD|SD|BSC|TSG|1\.\s?FC|1\.\s?FSV)\s+/i, "")
+    .replace(/\s+(FC|AFC|CF|SC|FK|BC|BK|CFC|SAD)$/i, "")
+    .trim() || name;
+}
+
 /**
  * Fight and tennis titles arrive as "UFC Fight Night: A vs. B (Welterweight, Main Card)"
  * or "Soma Bay 2: A vs B". The card wants "A v B".
@@ -80,6 +88,8 @@ export function cleanTitle(league: string, title: string): string {
   let t = title.replace(" vs. ", " v ").replace(" vs ", " v ");
   if (sportOf(league)?.people) {
     t = t.replace(/^[^:]{0,60}:\s+/, "").replace(/\s*\([^)]*\)\s*$/, "");
+  } else if (t.includes(" v ")) {
+    t = t.split(" v ").map(shortName).join(" v ");
   }
   return t;
 }

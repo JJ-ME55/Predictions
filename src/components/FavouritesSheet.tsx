@@ -25,12 +25,12 @@ export function FavouritesSheet({
   };
   const count = session.allSports ? 0 : session.leagues.length;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={firstRun ? undefined : onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={done}>
       <div className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-2xl border border-line-strong bg-card" onClick={(e) => e.stopPropagation()}>
         <div className="px-5 pt-5">
           <h3 className="display text-3xl font-bold leading-none">{firstRun ? "What do you follow?" : "Your leagues"}</h3>
           <p className="mt-1 text-xs text-mute">
-            {firstRun ? "Pick your leagues. The board and the swipe feed show these first. Change them any time." : "Live games first, the one ending soonest on top."}
+            {firstRun ? "The big five are ticked. Add or drop leagues, or skip and change them any time from “+ Leagues”." : "Live games first, the one ending soonest on top."}
           </p>
         </div>
         <div className="mt-3 flex-1 overflow-y-auto px-5 pb-2">
@@ -79,7 +79,13 @@ export function FavouritesSheet({
           ) : null}
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-          <span className="num text-xs text-mute">{session.allSports ? "all sports" : `${count} ${count === 1 ? "league" : "leagues"}`}</span>
+          {firstRun ? (
+            <button onClick={done} className="h-10 px-2 text-sm text-dim hover:text-fg">
+              Skip for now
+            </button>
+          ) : (
+            <span className="num text-xs text-mute">{session.allSports ? "all sports" : `${count} ${count === 1 ? "league" : "leagues"}`}</span>
+          )}
           <button onClick={done} disabled={!session.allSports && count === 0} className="h-10 rounded-lg bg-live px-5 text-sm font-semibold text-bg disabled:opacity-40">
             {firstRun ? "Show me games" : "Done"}
           </button>

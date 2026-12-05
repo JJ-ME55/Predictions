@@ -46,7 +46,7 @@ function pos(over: Over): Position {
       closeTime: 0,
       openTime: 0,
       isTeamMarket: true,
-      team: { name: "Islanders", color: "#00539B" } as never,
+      team: { name: "Islanders", color: "#00539B", abbreviation: "nyi" } as never,
       sportsLine: null,
       sportsMarketType: "moneyline",
       periodType: null,
@@ -59,9 +59,9 @@ function pos(over: Over): Position {
 
 const open = pos({});
 const won = pos({ pubkey: "Pos2", marketId: "m2", claimable: true, markPriceUsd: "1000000", marketMetadata: { marketId: "m2", result: "yes", status: "closed" } });
-const lost = pos({ pubkey: "Pos3", marketId: "m3", isYes: false, markPriceUsd: "0", pnlUsdAfterFees: "-4790000", marketMetadata: { marketId: "m3", result: "yes", status: "closed", title: "Sharks", team: { name: "Sharks", color: "#006D75" } as never } });
+const lost = pos({ pubkey: "Pos3", marketId: "m3", isYes: false, markPriceUsd: "0", pnlUsdAfterFees: "-4790000", marketMetadata: { marketId: "m3", result: "yes", status: "closed", title: "Sharks", team: { name: "Sharks", color: "#006D75", abbreviation: "sjs" } as never } });
 
-const upcoming: GameGroup = { eventId: "e1", title: "Sharks v Islanders", subcategory: "nhl", beginAt: Math.floor(Date.now() / 1000) + 16 * 3600, status: "upcoming", score: null, positions: [open], exposure: 4.79, value: 4.72, pnl: -0.27, bestCase: 7.86, claimable: 0 };
+const upcoming: GameGroup = { eventId: "e1", title: "Sharks v Islanders", subcategory: "nhl", beginAt: Math.floor(Date.now() / 1000) + 16 * 3600, status: "upcoming", score: null, positions: [open], exposure: 4.99, value: 4.72, pnl: -0.27, bestCase: 7.86, claimable: 0 };
 const live: GameGroup = { ...upcoming, eventId: "e2", status: "live", score: { score: "2 – 1", period: "P2", elapsed: "12:40" } as never };
 const settled: GameGroup = { ...upcoming, eventId: "e3", status: "final", positions: [won, lost], exposure: 0, value: 0, pnl: 0, bestCase: 0, claimable: 7.86 };
 

@@ -1,4 +1,5 @@
 // Pure logic: turn a wallet's raw positions plus live scores into game-day groups.
+import { shortName } from "./leagues";
 import type { GameScore, Position } from "./types";
 import { usd } from "./money";
 
@@ -107,7 +108,7 @@ export function groupByGame(
     const beginAt = toUnix(meta.beginAt);
     const status = deriveStatus(ps, score, beginAt, meta.isLive, nowSec);
     const open = ps.filter((p) => p.marketMetadata?.result == null);
-    const exposure = open.reduce((s, p) => s + usd(p.sizeUsd), 0);
+    const exposure = open.reduce((s, p) => s + allInCost(p), 0);
     const value = open.reduce((s, p) => s + usd(p.valueUsd ?? p.sizeUsd), 0);
     const pnl = open.reduce((s, p) => s + usd(p.pnlUsdAfterFees ?? p.pnlUsd), 0);
     const bestCase = bestCasePayout(open);
@@ -153,12 +154,23 @@ export function totals(games: GameGroup[]): Totals {
 }
 
 /** Human label for a held side: "Chiefs YES", "Over 47.5 NO", etc. */
+/** Fee Jupiter took on the way in: the gap between gross and after-fee P&L. */
+export function feePaid(p: Position): number {
+  if (p.pnlUsdAfterFees == null) return 0;
+  return Math.max(0, usd(p.pnlUsd) - usd(p.pnlUsdAfterFees));
+}
+
+/** What actually left the wallet for this position: cost plus the fee. */
+export function allInCost(p: Position): number {
+  return usd(p.sizeUsd) + feePaid(p);
+}
+
 export function sideLabel(p: Position): { side: "YES" | "NO"; what: string } {
   const m = p.marketMetadata;
   const side = p.isYes ? "YES" : "NO";
   const type = (m?.sportsMarketType ?? "").toLowerCase();
   const line = m?.sportsLine != null && m.sportsLine !== "" ? Number(m.sportsLine) : null;
-  let what = m?.team?.name ?? m?.title ?? p.marketId;
+  let what = m?.team?.name ? shortName(m.team.name) : (m?.title ?? p.marketId);
   if (line != null && type.includes("total")) what = `${m.title} ${line}`;
   else if (line != null && type.includes("spread")) what = `${what} ${line > 0 ? "+" : ""}${line}`;
   return { side, what };

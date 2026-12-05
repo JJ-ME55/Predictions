@@ -131,7 +131,7 @@ export function ChaosFeed() {
             }`}
             title="Combo mode: swipes build a slip instead of placing single picks"
           >
-            Combo{session.comboMode && session.slip.length ? ` · ${session.slip.length}` : ""}
+            Combo slip{session.comboMode && session.slip.length ? ` · ${session.slip.length}` : ""}
           </button>
           <Link
             href="/"

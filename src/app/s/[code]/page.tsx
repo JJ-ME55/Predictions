@@ -7,6 +7,16 @@ import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { Lockup } from "@/components/Mark";
 import { fmtUsd } from "@/lib/money";
 
+/** Black or off-white text, whichever reads on a team colour. */
+function onColor(hex: string | null): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "");
+  if (!m) return "#0f1620";
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => c / 255);
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.45 ? "#0f1620" : "#e8ecf2";
+}
+
 type Props = PageProps<"/s/[code]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -84,14 +94,29 @@ export default async function SharePage({ params }: Props) {
         <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-3 text-center text-sm text-dim">This slip has a leg that is no longer open.</p>
       ) : (
         <div className="mt-4 flex flex-col gap-2">
-          <Link href={takeHref} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">
-            {single ? `Back ${legs[0].side}` : "Take this slip"}
-          </Link>
-          {fadeHref ? (
-            <Link href={fadeHref} className="display flex h-12 items-center justify-center rounded-xl border border-line-strong bg-raised text-xl font-bold text-fg">
-              Fade it
+          {single && fade && fadeHref ? (
+            <>
+              <p className="text-center text-[11px] uppercase tracking-widest text-mute">Back either side</p>
+              <Link
+                href={takeHref}
+                className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
+                style={{ background: legs[0].color ?? "var(--live)", borderColor: legs[0].color ?? "var(--live)", color: onColor(legs[0].color) }}
+              >
+                Back {legs[0].side}
+              </Link>
+              <Link
+                href={fadeHref}
+                className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
+                style={{ background: fade.color ?? "var(--raised)", borderColor: fade.color ?? "var(--line-strong)", color: onColor(fade.color) }}
+              >
+                Back {fade.side}
+              </Link>
+            </>
+          ) : (
+            <Link href={takeHref} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">
+              {single ? `Back ${legs[0].side}` : "Take this slip"}
             </Link>
-          ) : null}
+          )}
         </div>
       )}
 

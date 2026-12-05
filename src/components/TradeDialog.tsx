@@ -136,9 +136,9 @@ export function TradeDialog(p: TradeDialogProps) {
             className="num h-12 w-full rounded-xl border border-line bg-raised px-3 text-2xl text-fg focus:border-line-strong focus:outline-none"
           />
         </label>
-        {balances ? (
-          <p className="mt-2 text-[11px] text-mute">
-            Paying with {payWith} · you hold {fmtUsd(balances.jupusd)} JupUSD and {fmtUsd(balances.usdc)} USDC
+        {balances && dollars !== null && dollars < n ? (
+          <p className="mt-2 text-[11px] text-dim">
+            You need {fmtUsd(n - dollars)} more. Jupiter takes the whole stake from one token: you hold {fmtUsd(balances.jupusd)} JupUSD and {fmtUsd(balances.usdc)} USDC.
           </p>
         ) : null}
         {step === "error" ? <p className="mt-3 text-sm text-loss">{error}</p> : null}
@@ -164,15 +164,17 @@ export function TradeDialog(p: TradeDialogProps) {
     body = <p className="mt-4 text-sm text-dim">{req.kind === "claim" ? "Building the claim…" : "Getting a quote from Jupiter…"}</p>;
   } else if (step === "review" && built) {
     const sell = o && !o.isBuy;
+    // The stake that leaves the wallet: Jupiter's cost figure excludes its fee.
+    const allIn = o ? usd(o.orderCostUsd) + usd(o.estimatedTotalFeeUsd) : 0;
     body = (
       <div className="mt-4 space-y-2 rounded-xl border border-line bg-raised p-3">
         {o && o.isBuy ? (
           <>
-            <Line k="You pay" v={fmtUsd(usd(o.orderCostUsd))} big />
+            <Line k="You pay" v={fmtUsd(allIn)} big />
             <Line k="Pays if right" v={fmtUsd(usd(o.newPayoutUsd))} tone="win" big />
             <Line k="Contracts" v={Number(o.newContractsDecimal).toLocaleString(undefined, { maximumFractionDigits: 2 })} tone="dim" />
-            <Line k="Max price per contract" v={cents(o.maxBuyPriceUsd)} tone="dim" />
-            <Line k="Fees, included" v={fmtUsd(usd(o.estimatedTotalFeeUsd))} tone="dim" />
+            <Line k="Won't fill above" v={`${cents(o.maxBuyPriceUsd)} a contract`} tone="dim" />
+            <Line k="Fee, included" v={fmtUsd(usd(o.estimatedTotalFeeUsd))} tone="dim" />
             {built.paidWith ? <Line k="Paid with" v={built.paidWith} tone="dim" /> : null}
             <p className="pt-1 text-[11px] text-mute">A market order: Jupiter&apos;s keeper fills it after you sign, so the price can move a little.</p>
           </>
@@ -195,7 +197,7 @@ export function TradeDialog(p: TradeDialogProps) {
     );
     const label =
       o && o.isBuy
-        ? `Sign · pay ${fmtUsd(usd(o.orderCostUsd))}`
+        ? `Sign · pay ${fmtUsd(allIn)}`
         : sell
           ? `Sign · cash out ${fmtUsd(usd(o.minSellPriceUsd) * Number(o.contractsDecimal))}+`
           : `Sign · claim ${fmtUsd(usd(built.position?.payoutAmountUsd ?? (req.kind !== "buy" ? req.position.payoutUsd : 0)))}`;
@@ -221,7 +223,7 @@ export function TradeDialog(p: TradeDialogProps) {
     const detail = !ok
       ? "The keeper could not fill it. Nothing was spent beyond network fees."
       : o && o.isBuy
-        ? `${fmtUsd(usd(o.orderCostUsd))} on ${what}. Pays ${fmtUsd(usd(o.newPayoutUsd))} if right.`
+        ? `${fmtUsd(usd(o.orderCostUsd) + usd(o.estimatedTotalFeeUsd))} on ${what}. Pays ${fmtUsd(usd(o.newPayoutUsd))} if right.`
         : req.kind === "sell"
           ? "Proceeds are in your wallet as JupUSD."
           : "The payout is in your wallet as JupUSD.";

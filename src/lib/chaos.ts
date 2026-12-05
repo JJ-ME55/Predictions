@@ -3,7 +3,8 @@
 import type { GameScore, Market, PredictionEvent } from "./types";
 import { usd } from "./money";
 
-export { FEED_LEAGUES, LEAGUE_META, DEFAULT_LEAGUES, SPORTS, cleanTitle, leagueMeta, sideLabel, sportOf } from "./leagues";
+export { FEED_LEAGUES, LEAGUE_META, DEFAULT_LEAGUES, SPORTS, cleanTitle, leagueMeta, shortName, sideLabel, sportOf } from "./leagues";
+import { shortName as stripName } from "./leagues";
 export type { LeagueInfo, SportGroup } from "./leagues";
 
 export const STAKES = [5, 10, 25] as const;
@@ -43,7 +44,7 @@ function side(m: Market): Side {
   const price = usd(m.pricing.buyYesPriceUsd);
   return {
     marketId: m.marketId,
-    name: m.team?.name ?? m.title,
+    name: stripName(m.team?.name ?? m.title),
     abbr: m.team?.abbreviation?.toUpperCase() ?? null,
     color: m.team?.color ?? null,
     imageUrl: m.team?.imageUrl ?? null,
@@ -75,9 +76,19 @@ export function cardFor(e: PredictionEvent): Card | null {
   const draw = ml.find((m) => /^draw$/i.test(m.title)) ?? null;
   const teams = ml.filter((m) => m !== draw);
   if (teams.length !== 2) return null;
-  // Keep the event's own outcome order (home/away as Jupiter lists them).
+  // Sides in the order the title names them ("Chelsea vs. Liverpool"), so the left button
+  // is always the first-named side. Jupiter's market order varies between calls.
+  const title = e.metadata.title.toLowerCase();
+  const at = (m: Market) => {
+    const n = (m.team?.name ?? m.title).toLowerCase();
+    const i = title.indexOf(n);
+    if (i >= 0) return i;
+    const last = n.split(/\s+/).pop() ?? n;
+    const j = title.indexOf(last);
+    return j >= 0 ? j : Infinity;
+  };
   const order = teams[0].outcomes ?? [];
-  teams.sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title));
+  teams.sort((a, b) => at(a) - at(b) || order.indexOf(a.title) - order.indexOf(b.title));
   if (!teams.every(isTradeable)) return null;
   return {
     eventId: e.eventId,

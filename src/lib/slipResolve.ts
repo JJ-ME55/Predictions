@@ -2,6 +2,7 @@ import "server-only";
 import { jupGet } from "./jup";
 import { decodeSlip, type SharedLeg, type SlipRef } from "./share";
 import { usd } from "./money";
+import { shortName } from "./leagues";
 import type { Market, PredictionEvent } from "./types";
 
 /** Fill in a slip's legs from Jupiter: event, side, colours, the price now. Null if any leg is unknown. */
@@ -35,14 +36,19 @@ function legFrom(e: PredictionEvent, m: Market, ref: SlipRef): SharedLeg {
     ...ref,
     league: e.subcategory,
     eventTitle: e.metadata.title,
-    side: m.team?.name ?? m.title,
+    side: shortName(m.team?.name ?? m.title),
     abbr: m.team?.abbreviation?.toUpperCase() ?? null,
     color: m.team?.color ?? null,
     imageUrl: m.team?.imageUrl ?? m.imageUrl ?? null,
     price,
     isLive: e.isLive,
     beginAt: e.beginAt ? Number(e.beginAt) : null,
-    fade: ref.isYes && other ? { eventId: e.eventId, marketId: other.marketId, isYes: true } : ref.isYes ? null : { ...ref, isYes: true },
+    fade:
+      ref.isYes && other
+        ? { eventId: e.eventId, marketId: other.marketId, isYes: true, side: shortName(other.team?.name ?? other.title), color: other.team?.color ?? null }
+        : ref.isYes
+          ? null
+          : { ...ref, isYes: true, side: shortName(m.team?.name ?? m.title), color: m.team?.color ?? null },
     status: m.result ? "resolved" : m.status,
     result: m.result,
   };

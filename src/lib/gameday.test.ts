@@ -68,7 +68,7 @@ test("sports vs other split and money sums", () => {
   const { games, other } = groupByGame([pos({ eventId: "E1" }), pos({ eventId: "E1" }), crypto], {}, 1000);
   assert.equal(games.length, 1);
   assert.equal(other.length, 1);
-  assert.equal(games[0].exposure, 10);
+  assert.equal(Math.round(games[0].exposure * 100) / 100, 10.2); // cost plus the fee Jupiter took
   assert.equal(games[0].value, 12);
   assert.equal(games[0].pnl, 1.8); // after fees
   assert.equal(games[0].bestCase, 10); // two YES on one game: only one can pay

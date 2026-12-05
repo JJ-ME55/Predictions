@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { GameGroup } from "@/lib/gameday";
-import { sideLabel } from "@/lib/gameday";
+import { allInCost, sideLabel } from "@/lib/gameday";
 import type { Position } from "@/lib/types";
 import { cents, fmtPct, fmtUsd } from "@/lib/money";
 import { whenLabel } from "@/lib/chaos";
@@ -39,8 +39,9 @@ function Row({ p, color }: { p: Position; color: string | null }) {
     !resolved && p.marketMetadata?.status === "open" ? (
       <ShareButton
         legs={[{ eventId: p.eventId, marketId: p.marketId, isYes: p.isYes }]}
-        text={`I'm ${p.isYes ? "backing" : "fading"} ${side} at ${cents(p.avgPriceUsd)} on Evens. Back me or fade me:`}
-        label="Share"
+        text={`I'm ${p.isYes ? "backing" : "fading"} ${what} at ${cents(p.avgPriceUsd)} on Evens. Back me or fade me:`}
+        label=""
+        className="w-9 justify-center px-0"
       />
     ) : null;
   return (
@@ -49,7 +50,7 @@ function Row({ p, color }: { p: Position; color: string | null }) {
       <div className="flex items-center gap-2">
         <span className="num inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-bg px-2 py-1 text-[11px] font-bold text-fg">
           <TeamChip color={color} />
-          {side}
+          {p.marketMetadata?.team?.abbreviation ? `${p.isYes ? "" : "NO · "}${p.marketMetadata.team.abbreviation.toUpperCase()}` : side}
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">
           {what}
@@ -62,7 +63,7 @@ function Row({ p, color }: { p: Position; color: string | null }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="num text-[11px] text-dim">
-          <span className="text-fg">{fmtUsd(Number(p.sizeUsd) / 1e6)}</span> at {cents(p.avgPriceUsd)}
+          <span className="text-fg">{fmtUsd(allInCost(p))}</span> at {cents(p.avgPriceUsd)}
           {!resolved ? <> → now {cents(p.markPriceUsd)}</> : null}
           <span className="mx-1.5 text-mute">·</span>
           pays <span className={resolved && !won ? "text-mute line-through" : "text-fg"}>{fmtUsd(Number(p.payoutUsd) / 1e6)}</span>

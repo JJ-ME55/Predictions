@@ -39,7 +39,7 @@ export interface SharedLeg extends SlipRef {
   isLive: boolean;
   beginAt: number | null;
   /** The other moneyline side of the same game, when there is exactly one: the fade. */
-  fade: SlipRef | null;
+  fade: (SlipRef & { side: string; color: string | null }) | null;
   status: "open" | "closed" | "resolved" | string;
   result: string | null;
 }

@@ -16,7 +16,6 @@ import { getServerSession, getSession, subscribe as subscribeChaos } from "@/lib
 import { buildDeck, crestUrl, DEFAULT_LEAGUES, LEAGUE_META, SPORTS, sportOf } from "@/lib/chaos";
 import { LeagueBadge } from "./LeagueBadge";
 import { FavouritesSheet } from "./FavouritesSheet";
-import { ComingSoon } from "./ComingSoon";
 import { useSharedSlip } from "@/hooks/useSharedSlip";
 import { openTrade } from "@/lib/tradeStore";
 import type { PredictionEvent } from "@/lib/types";
@@ -238,7 +237,6 @@ export function Board() {
       <GamesList leagues={leagues} held={held} title={title} />
       {editing || !session.onboarded ? <FavouritesSheet session={session} firstRun={!session.onboarded} onClose={() => setEditing(false)} /> : null}
 
-      <ComingSoon />
 
       <footer className="mt-12 border-t border-line pt-4 text-[11px] leading-relaxed text-mute">
         Prediction markets by Jupiter on Solana. Orders are filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Not

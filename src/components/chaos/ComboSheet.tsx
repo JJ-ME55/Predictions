@@ -135,7 +135,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
             {!c.canTrade ? (
               <>
                 <div className="flex flex-col items-start gap-2 text-xs text-dim">
-                  <span>Connect a wallet with USDC to place it for real.</span>
+                  <span>Combos settle in USDC. Connect a wallet holding USDC to place it for real.</span>
                   <WalletMultiButton />
                 </div>
                 <button onClick={() => finish("demo")} disabled={!canPlace} className="h-11 rounded-xl bg-live text-sm font-semibold text-black disabled:opacity-40">

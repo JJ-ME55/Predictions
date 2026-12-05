@@ -148,13 +148,16 @@ test("combo slip: one leg per game, estimate multiplies the odds", () => {
 });
 
 test("people sports: surnames and clean titles", async () => {
-  const { cleanTitle, sideLabel } = await import("./leagues");
+  const { cleanTitle, shortName, sideLabel } = await import("./leagues");
   assert.equal(sideLabel("ufc", "Ian Machado Garry", "ian1"), "Garry");
   assert.equal(sideLabel("boxing", "Vergil Ortiz Jr", "ortiz"), "Ortiz");
   assert.equal(sideLabel("nba", "Boston Celtics", "BOS"), "BOS");
   assert.equal(cleanTitle("ufc", "UFC Fight Night: Yaroslav Amosov vs. Ian Machado Garry (Welterweight, Main Card)"), "Yaroslav Amosov v Ian Machado Garry");
   assert.equal(cleanTitle("atp", "Soma Bay 2: Svyatoslav Gulin vs Leo Borg"), "Svyatoslav Gulin v Leo Borg");
-  assert.equal(cleanTitle("epl", "Chelsea FC vs. Liverpool FC"), "Chelsea FC v Liverpool FC");
+  assert.equal(cleanTitle("epl", "Chelsea FC vs. Liverpool FC"), "Chelsea v Liverpool");
+  assert.equal(shortName("AFC Bournemouth"), "Bournemouth");
+  assert.equal(shortName("RC Celta de Vigo"), "Celta de Vigo");
+  assert.equal(shortName("Athletic Club"), "Athletic Club");
 });
 
 test("share links round-trip and read like a person", async () => {
