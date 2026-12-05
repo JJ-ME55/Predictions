@@ -10,12 +10,12 @@ export default function Terms() {
         ← Back to the board
       </Link>
       <h1 className="display mt-4 text-5xl font-bold text-fg">Terms</h1>
-      <p className="mt-2 text-xs text-mute">Last updated 1 December 2026</p>
+      <p className="mt-2 text-xs text-mute">Last updated 5 December 2026</p>
 
       <h2 className="display mt-8 text-2xl font-bold text-fg">What Evens is</h2>
       <p className="mt-2">
         Evens is an interface. It reads prediction-market positions and scores from Jupiter&apos;s Prediction API and
-        shows them grouped by game. It does not hold funds, keys, or positions, and it does not run a market.
+        shows them grouped by game. It never holds your funds or keys, and it is not a market.
       </p>
 
       <h2 className="display mt-8 text-2xl font-bold text-fg">Trading</h2>
@@ -34,15 +34,14 @@ export default function Terms() {
 
       <h2 className="display mt-8 text-2xl font-bold text-fg">No advice, no guarantees</h2>
       <p className="mt-2">
-        Nothing on Evens is financial advice. Scores, prices, profit and loss, best and worst case figures come from
-        third-party data and can be late, wrong, or missing. Use them as a convenience, not as the record. Evens is
-        provided as is, without warranty.
+        Nothing on Evens is financial advice. Scores, prices and profit figures come from third-party data and may be
+        late or wrong, so treat your wallet and the chain as the record. Evens is provided as is, without warranty.
       </p>
 
       <h2 className="display mt-8 text-2xl font-bold text-fg">Privacy</h2>
       <p className="mt-2">
         Evens stores the wallet address you are viewing in your browser only. It uses Vercel Analytics for anonymous
-        page-view counts. No accounts, no cookies for tracking, no sale of data.
+        page-view counts. There are no accounts and no tracking cookies, and nothing about you is sold.
       </p>
     </main>
   );

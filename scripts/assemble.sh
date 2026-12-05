@@ -8,12 +8,24 @@ BIG="public/fonts/BigShoulders-800.ttf"; TXT="out/fonts/arialbd.ttf"; TXTR="out/
 BG=0x0f1620; FG=0xe8ecf2; LIVE=0xff8c1a; DIM=0xaab5c5
 ENC=(-c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -r $FPS -an)
 
-# card <name> <seconds> <headline> <sub>  (\n allowed)
+# card <name> <seconds> <headline> <sub>. Backslash-n splits lines; one drawtext per line,
+# since this ffmpeg draws the newline glyph when a text file holds several lines.
 card() {
-  printf '%b' "$3" > "$S/$1.h.txt"; printf '%b' "$4" > "$S/$1.s.txt"
-  ffmpeg -v error -y -f lavfi -i "color=c=$BG:s=${W}x${H}:d=$2:r=$FPS" \
-    -vf "drawtext=fontfile=$BIG:textfile=$S/$1.h.txt:fontcolor=$FG:fontsize=120:x=60:y=(h/2)-260:line_spacing=10,drawtext=fontfile=$TXTR:textfile=$S/$1.s.txt:fontcolor=$DIM:fontsize=34:x=60:y=(h/2)+160:line_spacing=14" \
-    "${ENC[@]}" "$S/$1.mp4"
+  local f="" y=$(( H/2 - 300 )) i=0 line
+  while IFS= read -r line; do
+    printf '%s' "$line" > "$S/$1.h$i.txt"
+    f="${f}drawtext=fontfile=$BIG:textfile=$S/$1.h$i.txt:fontcolor=$FG:fontsize=120:x=60:y=$y,"
+    y=$(( y + 118 )); i=$(( i + 1 ))
+  done < <(printf '%b
+' "$3")
+  y=$(( y + 50 )); i=0
+  while IFS= read -r line; do
+    printf '%s' "$line" > "$S/$1.s$i.txt"
+    f="${f}drawtext=fontfile=$TXTR:textfile=$S/$1.s$i.txt:fontcolor=$DIM:fontsize=34:x=60:y=$y,"
+    y=$(( y + 48 )); i=$(( i + 1 ))
+  done < <(printf '%b
+' "$4")
+  ffmpeg -v error -y -f lavfi -i "color=c=$BG:s=${W}x${H}:d=$2:r=$FPS" -vf "${f%,}" "${ENC[@]}" "$S/$1.mp4"
 }
 
 # clip <name> <source.webm> <trim-start> <caption1> [caption2]
@@ -33,7 +45,8 @@ still() {
 }
 
 card 00-th-a 4 "TALKING\nHEAD A" "Cold open, 12 seconds. Record on your phone."
-card 00-problem 5 "PREDICTION\nMARKETS HAVE\nLIQUIDITY.\nFANS HAVE A\nSATURDAY." "No fixture list, no team colours, no slip. Until now."
+card 00-problem 5 "PREDICTION\nMARKETS HAVE\nLIQUIDITY.\nFANS HAVE A\nSATURDAY." "No fixture list, no team colours, no slip.
+Until now."
 clip 01 01-favourites.webm 0 "First visit: pick your leagues." "18 leagues across six sports."
 clip 02 02-board.webm 0.8 "Every game Jupiter prices, soonest first." "Sport, then league, like the apps fans use."
 clip 03 03-chaos.webm 2.5 "Chaos mode. One game per card." "Right backs that side. Up skips. \$5 a swipe."

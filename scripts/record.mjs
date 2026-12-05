@@ -67,7 +67,7 @@ const SEGMENTS = {
     await page.getByRole("button", { name: "Football", exact: true }).click();
     await sleep(1400);
     await page.getByRole("button", { name: /Premier League/ }).first().click();
-    await page.locator("article").first().waitFor();
+    await page.getByText("Finding games").waitFor({ state: "hidden", timeout: 20000 }).catch(() => {});
     await sleep(1400);
     await scrollBy(page, 500, 1600);
     await sleep(2000);
@@ -125,6 +125,7 @@ const SEGMENTS = {
     await sleep(2600);
     await page.getByRole("link", { name: /^Back / }).nth(1).click();
     await page.getByText(/Connect the wallet|Stake/).waitFor();
+    await page.getByText("Finding games").waitFor({ state: "hidden", timeout: 20000 }).catch(() => {});
     await sleep(2600);
   },
   async "06-share-combo"(page) {

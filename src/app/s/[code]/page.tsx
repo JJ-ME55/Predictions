@@ -99,20 +99,21 @@ export default async function SharePage({ params }: Props) {
         <div className="mt-4 flex flex-col gap-2">
           {single && fade && fadeHref ? (
             <>
-              <p className="text-center text-[11px] uppercase tracking-widest text-mute">Back either side</p>
+              <p className="text-center text-[11px] uppercase tracking-widest text-mute">They backed {legs[0].side}. Your call.</p>
               <Link
                 href={takeHref}
                 className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
                 style={{ background: legs[0].color ?? "var(--live)", borderColor: legs[0].color ?? "var(--live)", color: onColor(legs[0].color) }}
               >
-                Back {legs[0].side}
+                Back {legs[0].side} too
               </Link>
               <Link
                 href={fadeHref}
-                className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
+                className="display flex h-16 flex-col items-center justify-center rounded-xl border-2 leading-none"
                 style={{ background: fade.color ?? "var(--raised)", borderColor: fade.color ?? "var(--line-strong)", color: onColor(fade.color) }}
               >
-                Back {fade.side}
+                <span className="text-2xl font-bold">Fade {legs[0].side}</span>
+                <span className="mt-1 text-sm font-semibold opacity-80">back {fade.side}</span>
               </Link>
             </>
           ) : (
@@ -124,7 +125,7 @@ export default async function SharePage({ params }: Props) {
       )}
 
       <p className="mt-6 text-center text-[11px] leading-relaxed text-mute">
-        Jupiter prediction markets on Solana. Your own wallet, from $5. Not available from the US or South Korea. Not financial advice.
+        Prices come from Jupiter&apos;s prediction markets on Solana and you trade from your own wallet, from $5. Not available from the US or South Korea, and not financial advice.
       </p>
     </main>
   );

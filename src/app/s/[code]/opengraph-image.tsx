@@ -95,14 +95,15 @@ export default async function Image({ params }: { params: Promise<{ code: string
             </div>
           )}
 
-          <div style={{ display: "flex", gap: 64, alignItems: "flex-end" }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", fontSize: 20, color: MUTE, letterSpacing: "0.12em" }}>{single ? "PRICE" : "COMBINED"}</div>
-              <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 100, fontWeight: 800, lineHeight: 0.95 }}>{price}</div>
+          {/* Two labelled columns: the label sits in its own row with air above the figure; the payout is the big one. */}
+          <div style={{ display: "flex", gap: 72, alignItems: "flex-end" }}>
+            <div style={{ display: "flex", flexDirection: "column", paddingBottom: 6 }}>
+              <div style={{ display: "flex", fontSize: 20, color: MUTE, letterSpacing: "0.14em", marginBottom: 14 }}>{single ? "PRICE" : "COMBINED"}</div>
+              <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 72, fontWeight: 800, lineHeight: 1, color: DIM }}>{price}</div>
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", fontSize: 20, color: MUTE, letterSpacing: "0.12em" }}>$10 PAYS</div>
-              <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 100, fontWeight: 800, lineHeight: 0.95, color: LIVE }}>${(10 * m).toFixed(2)}</div>
+              <div style={{ display: "flex", fontSize: 20, color: MUTE, letterSpacing: "0.14em", marginBottom: 14 }}>$10 PAYS</div>
+              <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 116, fontWeight: 800, lineHeight: 1, color: LIVE }}>${(10 * m).toFixed(2)}</div>
             </div>
           </div>
         </div>

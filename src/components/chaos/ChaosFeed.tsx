@@ -160,7 +160,7 @@ export function ChaosFeed() {
               </button>
               {!session.allSports ? (
                 <button onClick={() => update({ allSports: true })} className="h-9 rounded-lg border border-line-strong px-3 text-xs text-fg">
-                  Everything live, any sport
+                  Every live game, any sport
                 </button>
               ) : null}
             </div>

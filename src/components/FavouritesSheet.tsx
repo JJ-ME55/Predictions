@@ -73,7 +73,7 @@ export function FavouritesSheet({
                 session.allSports ? "border-fg bg-fg text-bg" : "border-line bg-raised text-dim"
               }`}
             >
-              <span>Everything live, any sport</span>
+              <span>Every live game, any sport</span>
               {liveCount != null ? <span className="num text-xs">{liveCount} live</span> : null}
             </button>
           ) : null}

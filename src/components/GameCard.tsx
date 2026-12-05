@@ -19,6 +19,15 @@ function statusWhen(g: GameGroup): string | null {
   return null;
 }
 
+function Fig({ k, v, muted }: { k: string; v: string; muted?: boolean }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="text-[9px] uppercase tracking-[0.12em] text-mute">{k}</dt>
+      <dd className={`mt-0.5 leading-none ${muted ? "text-mute line-through" : "text-fg"}`}>{v}</dd>
+    </div>
+  );
+}
+
 function Row({ p, color }: { p: Position; color: string | null }) {
   const { side, what } = sideLabel(p);
   const pnl = Number(p.pnlUsdAfterFees ?? p.pnlUsd) / 1e6;
@@ -62,12 +71,12 @@ function Row({ p, color }: { p: Position; color: string | null }) {
         </span>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <span className="num text-[11px] text-dim">
-          <span className="text-fg">{fmtUsd(allInCost(p))}</span> at {cents(p.avgPriceUsd)}
-          {!resolved ? <> → now {cents(p.markPriceUsd)}</> : null}
-          <span className="mx-1.5 text-mute">·</span>
-          pays <span className={resolved && !won ? "text-mute line-through" : "text-fg"}>{fmtUsd(Number(p.payoutUsd) / 1e6)}</span>
-        </span>
+        {/* Three labelled figures so stake, price and payout never read as one number. */}
+        <dl className="num flex items-end gap-4 text-[11px]">
+          <Fig k="Stake" v={fmtUsd(allInCost(p))} />
+          <Fig k="Price" v={resolved ? cents(p.avgPriceUsd) : `${cents(p.avgPriceUsd)} → ${cents(p.markPriceUsd)}`} />
+          <Fig k={resolved ? (won ? "Paid" : "Would have paid") : "Pays"} v={fmtUsd(Number(p.payoutUsd) / 1e6)} muted={!!resolved && !won} />
+        </dl>
         <span className="flex w-full items-center gap-2 sm:w-auto">
           {share}
           {action}

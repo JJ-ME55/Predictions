@@ -239,8 +239,8 @@ export function Board() {
 
 
       <footer className="mt-12 border-t border-line pt-4 text-[11px] leading-relaxed text-mute">
-        Prediction markets by Jupiter on Solana. Orders are filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Not
-        available from the US or South Korea. Not financial advice. Evens never holds funds or keys.{" "}
+        Evens is a front end for Jupiter&apos;s prediction markets on Solana and never holds your funds or keys. Orders are filled by Jupiter&apos;s
+        keeper after you sign, so the price can move before the fill. Not available from the US or South Korea, and not financial advice.{" "}
         <a href="/terms" className="underline underline-offset-2 hover:text-fg">
           Terms
         </a>

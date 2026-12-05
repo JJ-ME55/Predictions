@@ -108,7 +108,8 @@ export function TicketHeader({
             <span className="num ml-1 text-[11px]">{when}</span>
           ) : null}
         </div>
-        <h3 className="display mt-1 truncate text-2xl font-bold leading-none">{cleanTitle(league, title)}</h3>
+        {/* Long fixtures wrap to a second line rather than losing the away side. */}
+        <h3 className="display mt-1 line-clamp-2 text-balance text-2xl font-bold leading-[0.95]">{cleanTitle(league, title)}</h3>
       </div>
       {right ?? (score ? <div className="display shrink-0 text-4xl font-bold leading-none">{score}</div> : null)}
     </header>

@@ -29,7 +29,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ display: "flex", fontSize: 112, fontWeight: 800, lineHeight: 1, letterSpacing: "-0.01em" }}>Pick a side.</div>
-          <div style={{ fontSize: 40, color: "#8a97ab", marginTop: 12 }}>Every live game, one swipe, your own wallet.</div>
+          <div style={{ fontSize: 40, color: "#8a97ab", marginTop: 12 }}>Back it from $5. Send it to a mate who thinks you&apos;re wrong.</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#55637a" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
