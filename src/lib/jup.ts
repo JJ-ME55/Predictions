@@ -30,7 +30,8 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 async function fetchOnce(url: string) {
-  return throttled(() => fetch(url, { headers: API_KEY ? { "x-api-key": API_KEY } : {}, cache: "no-store" }));
+  // A hung upstream call must not hold the lane: every call gives up after 10s.
+  return throttled(() => fetch(url, { headers: API_KEY ? { "x-api-key": API_KEY } : {}, cache: "no-store", signal: AbortSignal.timeout(10_000) }));
 }
 
 export async function jupGet(path: string, ttlMs: number): Promise<Entry> {

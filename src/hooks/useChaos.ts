@@ -74,7 +74,9 @@ export function useChaos() {
     scores: scores.data ?? {},
     prices,
     liveCount,
-    loading: queries[0].isPending,
+    // Loading until the live page and the all-sports upcoming page are both in, so an
+    // empty live list never flashes "seen every game" before the fixtures arrive.
+    loading: queries[0].isPending || queries[1].isPending,
     error: queries[0].error,
   };
 }

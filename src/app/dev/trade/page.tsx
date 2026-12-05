@@ -96,7 +96,7 @@ const base = { me: ME, step: "idle" as const, built: null, fill: null, signature
 
 const STAGES: Stage[] = [
   { label: "Buy · no wallet", props: { req: buyReq, me: null } },
-  { label: "Buy · enter amount", props: { req: buyReq } },
+  { label: "Buy · enter amount", props: { req: buyReq, balances: { usdc: 1.0, jupusd: 12.4, sol: 0.04 } } },
   { label: "Buy · building", props: { req: buyReq, step: "building" } },
   { label: "Buy · review", props: { req: buyReq, step: "review", built: buyBuilt } },
   { label: "Buy · signing", props: { req: buyReq, step: "signing", built: buyBuilt } },

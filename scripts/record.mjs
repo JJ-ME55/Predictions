@@ -49,7 +49,7 @@ const SEGMENTS = {
     await sleep(1800);
     await page.getByRole("button", { name: /La Liga/ }).click();
     await sleep(700);
-    await page.getByRole("button", { name: /^UFC$/ }).click();
+    await page.getByRole("button", { name: /UFC/ }).first().click();
     await sleep(900);
     await page.getByRole("button", { name: "Show me games" }).click();
     await page.getByText("On now").waitFor();
@@ -67,7 +67,8 @@ const SEGMENTS = {
     await page.getByRole("button", { name: "Football", exact: true }).click();
     await sleep(1400);
     await page.getByRole("button", { name: /Premier League/ }).first().click();
-    await sleep(1200);
+    await page.locator("article").first().waitFor();
+    await sleep(1400);
     await scrollBy(page, 500, 1600);
     await sleep(2000);
   },
@@ -83,7 +84,9 @@ const SEGMENTS = {
   },
   async "04-trade-amount"(page) {
     await page.goto(`${BASE}/dev/trade?stage=${encodeURIComponent("Buy · enter amount")}`);
-    await page.getByText("Stake").waitFor();
+    await page.getByRole("button", { name: /Get quote|Swap SOL/ }).first().waitFor();
+    await sleep(600);
+    await page.getByRole("button", { name: /Get quote/ }).waitFor();
     await sleep(3200);
   },
   async "04-trade-review"(page) {
@@ -93,21 +96,26 @@ const SEGMENTS = {
   },
   async "04-trade-done"(page) {
     await page.goto(`${BASE}/dev/trade?stage=${encodeURIComponent("Buy · done")}`);
-    await page.getByText("Filled").waitFor();
+    await page.getByRole("button", { name: "Done" }).first().waitFor();
+    await sleep(600);
+    await page.getByText("Pays").waitFor();
     await sleep(2800);
   },
   async "05-combo"(page) {
     await page.goto(`${BASE}/chaos`);
     await page.getByText(/to win/).first().waitFor();
-    await sleep(1200);
-    await page.getByRole("button", { name: /Combo slip/ }).click();
-    await sleep(900);
-    const c = { x: 195, y: 330 };
-    for (let i = 0; i < 3; i++) {
-      await swipe(page, c, { x: 420, y: 330 });
-      await sleep(1400);
+    await sleep(1600);
+    const toggle = page.getByRole("button", { name: /Combo slip/ });
+    if (!((await toggle.getAttribute("class")) ?? "").includes("border-live")) {
+      await toggle.click();
+      await sleep(900);
     }
-    await page.getByRole("button", { name: /Combo slip · 3/ }).click();
+    // The arrow buttons are the tap alternative to a swipe; deterministic under recording.
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("button", { name: "Pick right side" }).click();
+      await sleep(1500);
+    }
+    await page.getByText(/→ ~\$/).click();
     await page.getByText("Pays if all win").waitFor();
     await sleep(3200);
   },

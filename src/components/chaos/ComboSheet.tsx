@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
-import { estimateCombo, mult, STAKES, type ComboRecord, type Stake } from "@/lib/chaos";
+import { cleanTitle, estimateCombo, mult, STAKES, type ComboRecord, type Stake } from "@/lib/chaos";
 import { addCombo, removeSlipLeg, update, type ChaosSession } from "@/lib/chaosStore";
 import { useCombo } from "@/hooks/useCombo";
 import { fmtUsd } from "@/lib/money";
@@ -86,7 +86,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-fg">{l.side} to win</div>
-                <div className="truncate text-[11px] text-mute">{l.title}</div>
+                <div className="truncate text-[11px] text-mute">{cleanTitle(l.league, l.title)}</div>
               </div>
               <span className="num shrink-0 text-xs text-dim">
                 {Math.round(l.price * 100)}¢ <span className="text-mute">{mult(l.price)}</span>
