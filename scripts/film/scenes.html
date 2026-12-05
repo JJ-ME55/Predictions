@@ -1,0 +1,165 @@
+<!doctype html>
+<!-- Film scenes in the Evens brand. Each scene exposes window.render(t) and is drawn by
+     scenes.mjs one frame at a time, so the motion is deterministic and the frames are crisp.
+     Shared geometry (phone screen, browser frame) lives in GEO and must match assemble.sh. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Big Shoulders"; src: url("../../public/fonts/BigShoulders-800.ttf"); font-weight: 800; }
+  @font-face { font-family: "Schibsted"; src: url("../../out/fonts/Schibsted.ttf"); font-weight: 100 900; }
+  @font-face { font-family: "Plex"; src: url("../../out/fonts/PlexMono.ttf"); }
+  :root { --bg:#0f1620; --card:#18222f; --line:#28344a; --line2:#3a4a66; --fg:#e8ecf2; --dim:#8a97ab; --mute:#55637a; --live:#ff8c1a; }
+  html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:transparent; font-family:"Schibsted", sans-serif; color:var(--fg); }
+  .stage { position:absolute; inset:0; }
+  .bg { position:absolute; inset:0; background:var(--bg); }
+  .bg::before { content:""; position:absolute; inset:0; background:
+      radial-gradient(900px 600px at 30% 0%, rgba(255,140,26,0.10), transparent 70%),
+      radial-gradient(900px 700px at 100% 100%, rgba(232,236,242,0.05), transparent 70%); }
+  .bg::after { content:""; position:absolute; inset:0; background-image: radial-gradient(rgba(255,140,26,0.16) 1px, transparent 1.2px); background-size: 22px 22px; opacity:.5;
+      mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 45%); -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 45%); }
+  .display { font-family:"Big Shoulders"; font-weight:800; text-transform:uppercase; line-height:.9; letter-spacing:.01em; }
+  .num { font-family:"Plex", monospace; }
+  .phone { position:absolute; box-sizing:border-box; border-radius:62px; background:#05080d; box-shadow: 0 40px 120px rgba(0,0,0,.6), inset 0 0 0 2px #2a3442; }
+  .phone .screen { position:absolute; inset:16px; border-radius:46px; overflow:hidden; background:#0f1620; }
+  .phone .screen img { width:100%; height:100%; object-fit:cover; display:block; }
+  .phone .notch { position:absolute; top:28px; left:50%; width:120px; height:34px; margin-left:-60px; border-radius:20px; background:#05080d; }
+  .browser { position:absolute; box-sizing:border-box; border-radius:18px; background:#0b1118; box-shadow: 0 40px 120px rgba(0,0,0,.6), inset 0 0 0 2px #2a3442; overflow:hidden; }
+  .browser .bar { position:absolute; left:0; right:0; top:0; height:44px; background:#131c27; border-bottom:1px solid #28344a; display:flex; align-items:center; gap:8px; padding:0 18px; }
+  .browser .bar i { width:12px; height:12px; border-radius:6px; background:#3a4a66; display:block; }
+  .browser .bar span { margin-left:16px; font-family:"Plex"; font-size:15px; color:#8a97ab; background:#0f1620; border-radius:8px; padding:5px 14px; }
+  .browser .view { position:absolute; left:0; right:0; top:44px; bottom:0; overflow:hidden; background:#0f1620; }
+  .browser .view img { width:100%; display:block; }
+  .mark { display:inline-block; vertical-align:middle; }
+  .center { position:absolute; left:0; right:0; top:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .slotbox { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:18px; border:3px dashed #3a4a66; margin:60px; border-radius:24px; color:#8a97ab; }
+</style>
+</head>
+<body>
+<div id="stage" class="stage"></div>
+<script>
+const GEO = {
+  W: 1920, H: 1080,
+  // Phone: screen 426×922 at (747,79); bezel 16 → frame 458×954 at (731,63).
+  phone: { x: 731, y: 63, w: 458, h: 954 },
+  // Browser: 1600×904 at (160,88); bar 44 → view 1600×860.
+  browser: { x: 160, y: 88, w: 1600, h: 904 },
+};
+const Q = Object.fromEntries(new URLSearchParams(location.search));
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const out = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
+const seg = (t, a, b) => (t - a) / (b - a);
+const lerp = (a, b, k) => a + (b - a) * k;
+const MARK = (s, c = "#e8ecf2") => `<svg class="mark" width="${s}" height="${s * 24 / 25}" viewBox="0 0 25 24" fill="${c}"><path d="M3 10L6 4h16c1 0 1.8-.3 2.2-.7-.8 2.3-2.6 5.5-6.2 6.7z"/><path d="M1 20l3-6h16c1 0 1.8-.3 2.2-.7-.8 2.3-2.6 5.5-6.2 6.7z"/></svg>`;
+const phoneHTML = (img, extra = "") => `<div class="phone" style="left:${GEO.phone.x}px;top:${GEO.phone.y}px;width:${GEO.phone.w}px;height:${GEO.phone.h}px;${extra}"><div class="screen">${img ? `<img src="${img}">` : ""}</div></div>`;
+const stage = document.getElementById("stage");
+
+const SCENES = {
+  /** Still assets for ffmpeg: the background, the phone bezel alone, the browser chrome alone. */
+  bg() { stage.innerHTML = `<div class="bg"></div>`; return () => {}; },
+  frame() { stage.innerHTML = phoneHTML(null, "background:transparent;box-shadow:0 40px 120px rgba(0,0,0,.6);") .replace('class="screen"', 'class="screen" style="background:transparent"');
+    // Bezel ring only: the screen hole stays transparent so the video shows through.
+    stage.firstChild.style.background = "transparent";
+    stage.firstChild.style.boxShadow = "0 40px 120px rgba(0,0,0,.6), inset 0 0 0 2px #2a3442, inset 0 0 0 16px #05080d";
+    return () => {}; },
+  webframe() { const b = GEO.browser; stage.innerHTML = `<div class="browser" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:transparent"><div class="bar"><i></i><i></i><i></i><span>playevens.vercel.app</span></div><div class="view" style="background:transparent"></div></div>`; return () => {}; },
+
+  /** 2s: the mark, the word, an orange rule. */
+  brand() {
+    stage.innerHTML = `<div class="bg"></div><div class="center">
+      <div id="lock" style="display:flex;align-items:center;gap:34px;opacity:0">${MARK(150)}<div class="display" style="font-size:230px;letter-spacing:.03em">Evens</div></div>
+      <div id="rule" style="width:0;height:8px;background:var(--live);margin-top:26px"></div>
+      <div id="sub" class="num" style="margin-top:28px;font-size:26px;letter-spacing:.3em;color:var(--dim);opacity:0">${Q.sub ?? "PICK A SIDE"}</div></div>`;
+    return (t) => {
+      lock.style.opacity = out(seg(t, 0.05, 0.5)); lock.style.transform = `translateY(${lerp(20, 0, out(seg(t, 0.05, 0.5)))}px)`;
+      rule.style.width = `${lerp(0, 760, ease(seg(t, 0.35, 0.95)))}px`;
+      sub.style.opacity = out(seg(t, 0.9, 1.3));
+    };
+  },
+
+  /** Transition card: two or three words, hard in, hard out. ?text=PICK A SIDE. */
+  card() {
+    stage.innerHTML = `<div class="bg"></div><div class="center"><div id="w" class="display" style="font-size:${Q.size ?? 260}px;text-align:center;padding:0 80px;opacity:0">${Q.text ?? ""}</div>
+      <div id="r" style="width:0;height:8px;background:var(--live);margin-top:30px"></div></div>`;
+    return (t) => { w.style.opacity = out(seg(t, 0, 0.18)); w.style.transform = `scale(${lerp(1.06, 1, out(seg(t, 0, 0.4)))})`; r.style.width = `${lerp(0, 420, ease(seg(t, 0.1, 0.6)))}px`; };
+  },
+
+  /** 1.2s: the desktop board contracts into the phone. ?web=…png&phone=…png */
+  web2phone() {
+    const b = GEO.browser, p = GEO.phone;
+    stage.innerHTML = `<div class="bg"></div>
+      <div id="box" class="browser" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px">
+        <div id="bar" class="bar"><i></i><i></i><i></i><span>playevens.vercel.app</span></div>
+        <div id="view" class="view"><img id="web" src="${Q.web}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top"><img id="ph" src="${Q.phone}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0"></div>
+        </div>`;
+    return (t) => {
+      const k = ease(seg(t, 0.1, 1.0));
+      box.style.left = `${lerp(b.x, p.x, k)}px`; box.style.top = `${lerp(b.y, p.y, k)}px`;
+      box.style.width = `${lerp(b.w, p.w, k)}px`; box.style.height = `${lerp(b.h, p.h, k)}px`;
+      box.style.borderRadius = `${lerp(18, 62, k)}px`;
+      box.style.boxShadow = `0 40px 120px rgba(0,0,0,.6), inset 0 0 0 2px #2a3442, inset 0 0 0 ${lerp(0, 16, out(seg(t, 0.5, 1.0)))}px #05080d`;
+      bar.style.opacity = 1 - out(seg(t, 0.05, 0.35)); bar.style.height = `${lerp(44, 0, out(seg(t, 0.05, 0.35)))}px`;
+      view.style.top = `${lerp(44, 16, out(seg(t, 0.05, 1.0)))}px`; view.style.left = view.style.right = view.style.bottom = `${lerp(0, 16, out(seg(t, 0.5, 1.0)))}px`;
+      view.style.borderRadius = `${lerp(0, 46, out(seg(t, 0.5, 1.0)))}px`;
+      ph.style.opacity = out(seg(t, 0.82, 1.1));
+    };
+  },
+
+  /** 2.4s: the ticket pulls out of the phone and sits alone. ?phone=…png&card=…png */
+  pull() {
+    stage.innerHTML = `<div class="bg"></div><div id="ph" style="position:absolute;inset:0;transform-origin:960px 540px">${phoneHTML(Q.phone)}</div>
+      <img id="card" src="${Q.card}" style="position:absolute;left:360px;top:225px;width:1200px;height:630px;border-radius:24px;box-shadow:0 40px 120px rgba(0,0,0,.7);transform-origin:center;opacity:0">`;
+    return (t) => {
+      const k = ease(seg(t, 0.15, 1.2));
+      ph.style.transform = `scale(${lerp(1, 0.86, k)})`; ph.style.opacity = lerp(1, 0.18, k);
+      card.style.opacity = out(seg(t, 0.15, 0.5));
+      card.style.transform = `translate(${lerp(0, 0, k)}px, ${lerp(60, 0, k)}px) scale(${lerp(0.34, 1, k)}) rotate(${lerp(-4, 0, k)}deg)`;
+    };
+  },
+
+  /** A labelled slot for footage that arrives later. ?text=YOUR TAKE 1 */
+  slot() {
+    stage.innerHTML = `<div class="bg"></div><div class="slotbox"><div class="display" style="font-size:96px;color:var(--fg)">${Q.text ?? "SLOT"}</div><div class="num" style="font-size:24px;letter-spacing:.2em">${Q.sub ?? ""}</div></div>`;
+    return () => {};
+  },
+
+  /** 10s: three columns, in sequence. */
+  build() {
+    const col = (id, head, items, tone) => `<div id="${id}" style="flex:1;opacity:0;transform:translateY(24px)"><div class="display" style="font-size:54px;color:${tone};margin-bottom:26px">${head}</div><ul style="list-style:none;margin:0;padding:0;font-size:30px;line-height:1.45;color:var(--fg)">${items.map((i) => `<li style="padding:10px 0;border-top:1px solid var(--line)">${i}</li>`).join("")}</ul></div>`;
+    stage.innerHTML = `<div class="bg"></div><div style="position:absolute;left:120px;right:120px;top:90px">
+      <div class="display" style="font-size:130px">Built this week</div>
+      <div class="num" style="color:var(--dim);font-size:24px;letter-spacing:.2em;margin-top:14px">HACKATHON LAUNCHED 1 DEC, 15:05 UTC · CLOSES 8 DEC</div>
+      <div style="display:flex;gap:70px;margin-top:60px">
+        ${col("c1", "Before the launch", ["Game Day: a board of Jupiter sports markets", "Buy and cash out from a wallet", "Committed 14:33 UTC, 1 Dec"], "var(--dim)")}
+        ${col("c2", "Built 1–8 Dec", ["Chaos: one game per card, swipe to back", "Combo slips settled in one signature", "18 leagues, six sports, favourites", "SOL → USDC top-up through Jupiter Swap", "Share tickets with back or fade links", "The Evens brand"], "var(--live)")}
+        ${col("c3", "Live on mainnet", ["Every item on this card", "Real fills on 4 and 6 December", "playevens.vercel.app"], "var(--fg)")}
+      </div></div>`;
+    return (t) => { for (const [id, a] of [["c1", 0.4], ["c2", 2.2], ["c3", 5.0]]) { const e = document.getElementById(id); const k = out(seg(t, a, a + 0.6)); e.style.opacity = k; e.style.transform = `translateY(${lerp(24, 0, k)}px)`; } };
+  },
+
+  /** 4s: the end card. */
+  end() {
+    stage.innerHTML = `<div class="bg"></div><div class="center">
+      <div id="lock" style="display:flex;align-items:center;gap:30px;opacity:0">${MARK(120)}<div class="display" style="font-size:190px;letter-spacing:.03em">Evens</div></div>
+      <div id="url" class="num" style="font-size:44px;color:var(--live);margin-top:34px;opacity:0">playevens.vercel.app</div>
+      <div id="l2" class="num" style="font-size:22px;letter-spacing:.3em;color:var(--dim);margin-top:40px;opacity:0">JUPITER PREDICTION · SOLANA</div>
+      <div id="l3" style="font-size:20px;color:var(--mute);margin-top:18px;opacity:0">Not available from the US or South Korea. Not financial advice.</div></div>`;
+    return (t) => { lock.style.opacity = out(seg(t, 0, 0.5)); url.style.opacity = out(seg(t, 0.4, 0.9)); l2.style.opacity = out(seg(t, 0.8, 1.3)); l3.style.opacity = out(seg(t, 1.0, 1.5)); };
+  },
+
+  /** 5s: two phones, same game, opposite sides. ?a=…png&b=…png&score=2-1 */
+  side() {
+    const ph = (x, img, label, tone) => `<div style="position:absolute;left:${x}px;top:${GEO.phone.y}px;width:${GEO.phone.w}px;height:${GEO.phone.h}px" class="phone"><div class="screen"><img src="${img}"></div>
+      <div class="num" style="position:absolute;left:0;right:0;top:-54px;text-align:center;font-size:22px;letter-spacing:.25em;color:${tone}">${label}</div></div>`;
+    stage.innerHTML = `<div class="bg"></div><div id="a" style="position:absolute;inset:0;opacity:0">${ph(300, Q.a, "WALLET A · BACKED", "var(--live)")}</div><div id="b" style="position:absolute;inset:0;opacity:0">${ph(1162, Q.b, "WALLET B · FADED", "var(--fg)")}</div>
+      <div id="mid" class="center" style="opacity:0"><div class="num" style="font-size:20px;letter-spacing:.3em;color:var(--live)">LIVE</div><div class="display" style="font-size:150px;margin-top:10px">${Q.score ?? "0-0"}</div><div class="num" style="font-size:24px;color:var(--dim)">${Q.clock ?? ""}</div><div id="cap" style="position:absolute;left:762px;width:400px;top:900px;text-align:center;font-size:30px;line-height:1.3;opacity:0">${Q.cap ?? ""}</div></div>`;
+    return (t) => { a.style.opacity = out(seg(t, 0, 0.5)); b.style.opacity = out(seg(t, 0.3, 0.8)); mid.style.opacity = out(seg(t, 0.9, 1.4)); cap.style.opacity = out(seg(t, 1.6, 2.1)); };
+  },
+};
+
+const render = SCENES[Q.scene]?.();
+window.render = render ?? (() => {});
+window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
+</script>
+</body>
+</html>
