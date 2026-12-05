@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { useQueries } from "@tanstack/react-query";
 import type { PredictionEvent } from "@/lib/types";
-import { buildDeck, FEED_LEAGUES, type Card } from "@/lib/chaos";
+import { buildDeck, DEFAULT_LEAGUES, type Card } from "@/lib/chaos";
 import { getServerSession, getSession, subscribe } from "@/lib/chaosStore";
 import { useScores } from "./useGameday";
 
@@ -13,13 +13,17 @@ async function getJson<T>(url: string): Promise<T> {
   return r.json();
 }
 
+/** Per-league upcoming fetches are capped so a long favourites list does not hammer Jupiter. */
+const PER_LEAGUE_CAP = 6;
+
 /**
- * The deck: every live game across all sports (one call), plus upcoming games in the
- * five feed leagues so the deck never runs dry. Filtered to the feed leagues unless
- * the session has "all sports" on.
+ * The deck: every live game across all sports and the biggest upcoming games across all
+ * sports (two calls), plus upcoming games in the favourite leagues so a small league
+ * never runs dry. Filtered to the favourites unless the session has "all sports" on.
  */
 export function useChaos() {
   const session = useSyncExternalStore(subscribe, getSession, getServerSession);
+  const favourites = session.leagues.length ? session.leagues : [...DEFAULT_LEAGUES];
 
   const queries = useQueries({
     queries: [
@@ -29,7 +33,13 @@ export function useChaos() {
         staleTime: 15_000,
         refetchInterval: 20_000,
       },
-      ...FEED_LEAGUES.map((sub) => ({
+      {
+        queryKey: ["events", "*", "upcoming"],
+        queryFn: () => getJson<{ data: PredictionEvent[] }>("/api/events?filter=upcoming&end=100").then((d) => d.data ?? []),
+        staleTime: 60_000,
+        refetchInterval: 90_000,
+      },
+      ...favourites.slice(0, PER_LEAGUE_CAP).map((sub) => ({
         queryKey: ["events", sub, "upcoming"],
         queryFn: () => getJson<{ data: PredictionEvent[] }>(`/api/events?subcategory=${sub}&filter=upcoming`).then((d) => d.data ?? []),
         staleTime: 60_000,
@@ -41,8 +51,9 @@ export function useChaos() {
   const events = useMemo(() => queries.flatMap((q) => q.data ?? []), [queries]);
   const seen = useMemo(() => new Set(session.seen), [session.seen]);
   const deck: Card[] = useMemo(() => {
-    const leagues = session.allSports ? [] : session.leagues.length ? session.leagues : FEED_LEAGUES;
+    const leagues = session.allSports ? [] : favourites;
     return buildDeck(events, { leagues, skip: seen });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, session.allSports, session.leagues, seen]);
 
   // Scores for the top of the deck only; the rest is not on screen.

@@ -1,6 +1,6 @@
 // Chaos session state: stake, cap, armed flag, league filter and every pick made.
 // External store (useSyncExternalStore) persisted to localStorage so a reload keeps the session.
-import { addLeg, DEFAULT_CAP, FEED_LEAGUES, type ComboRecord, type Pick, type SlipLeg, type Stake } from "./chaos";
+import { addLeg, DEFAULT_CAP, DEFAULT_LEAGUES, type ComboRecord, type Pick, type SlipLeg, type Stake } from "./chaos";
 
 export interface ChaosSession {
   stake: Stake;
@@ -8,8 +8,10 @@ export interface ChaosSession {
   armed: boolean;
   /** Everything Jupiter has live, any sport. Overrides `leagues`. */
   allSports: boolean;
-  /** Feed leagues the user wants. Empty behaves like all five. */
+  /** Favourite leagues: what the board and the feed show. Empty behaves like the defaults. */
   leagues: string[];
+  /** Favourites were chosen (or the first-run sheet dismissed) at least once. */
+  onboarded: boolean;
   picks: Pick[];
   /** Event ids swiped away (any direction) this session, so they do not come back. */
   seen: string[];
@@ -20,7 +22,7 @@ export interface ChaosSession {
 }
 
 const KEY = "gameday.chaos.v1";
-const EMPTY: ChaosSession = { stake: 5, cap: DEFAULT_CAP, armed: false, allSports: false, leagues: [...FEED_LEAGUES], picks: [], seen: [], comboMode: false, slip: [], combos: [] };
+const EMPTY: ChaosSession = { stake: 5, cap: DEFAULT_CAP, armed: false, allSports: false, leagues: [...DEFAULT_LEAGUES], onboarded: false, picks: [], seen: [], comboMode: false, slip: [], combos: [] };
 
 let state: ChaosSession | undefined;
 const listeners = new Set<() => void>();
@@ -32,7 +34,7 @@ function read(): ChaosSession {
     if (!raw) return EMPTY;
     const j = JSON.parse(raw) as Partial<ChaosSession>;
     // Never reload armed: every session starts safe.
-    return { ...EMPTY, ...j, armed: false, picks: j.picks ?? [], seen: j.seen ?? [], leagues: j.leagues?.length ? j.leagues : [...FEED_LEAGUES], slip: j.slip ?? [], combos: j.combos ?? [], comboMode: !!j.comboMode };
+    return { ...EMPTY, ...j, armed: false, picks: j.picks ?? [], seen: j.seen ?? [], leagues: j.leagues?.length ? j.leagues : [...DEFAULT_LEAGUES], onboarded: !!j.onboarded, slip: j.slip ?? [], combos: j.combos ?? [], comboMode: !!j.comboMode };
   } catch {
     return EMPTY;
   }
@@ -100,6 +102,18 @@ export function toggleLeague(id: string) {
     const next = has ? s.leagues.filter((l) => l !== id) : [...s.leagues, id];
     return { leagues: next, allSports: false };
   });
+}
+
+/** Set every league of one sport on or off at once. */
+export function setLeagues(ids: readonly string[], on: boolean) {
+  update((s) => {
+    const rest = s.leagues.filter((l) => !ids.includes(l));
+    return { leagues: on ? [...rest, ...ids] : rest, allSports: false };
+  });
+}
+
+export function finishOnboarding() {
+  update((s) => ({ onboarded: true, leagues: s.leagues.length ? s.leagues : [...DEFAULT_LEAGUES] }));
 }
 
 export function addSlipLeg(leg: SlipLeg) {

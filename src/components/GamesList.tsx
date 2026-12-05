@@ -1,7 +1,7 @@
 "use client";
 
 import { useRelatedEvents } from "@/hooks/useGameday";
-import { cardFor, crestUrl, whenLabel, type Card, type Side } from "@/lib/chaos";
+import { cardFor, crestUrl, sideLabel, whenLabel, type Card, type Side } from "@/lib/chaos";
 import { openTrade } from "@/lib/tradeStore";
 import { SideButton, Ticket, TicketHeader } from "./Ticket";
 
@@ -41,9 +41,9 @@ export function GamesList({ leagues, held, title }: { leagues: string[]; held: S
                   when={c.isLive ? null : whenLabel(c.beginAt)}
                 />
                 <div className="mt-3 flex gap-2">
-                  <SideButton label={c.left.abbr ?? c.left.name} cents={Math.round(c.left.price * 100)} color={c.left.color} onClick={() => buy(c, c.left)} title={`Buy ${c.left.name} to win`} />
+                  <SideButton label={sideLabel(c.league, c.left.name, c.left.abbr)} cents={Math.round(c.left.price * 100)} color={c.left.color} onClick={() => buy(c, c.left)} title={`Buy ${c.left.name} to win`} />
                   {c.draw ? <SideButton label="Draw" cents={Math.round(c.draw.price * 100)} color={null} onClick={() => buy(c, c.draw!)} title="Buy the draw" /> : null}
-                  <SideButton label={c.right.abbr ?? c.right.name} cents={Math.round(c.right.price * 100)} color={c.right.color} onClick={() => buy(c, c.right)} title={`Buy ${c.right.name} to win`} />
+                  <SideButton label={sideLabel(c.league, c.right.name, c.right.abbr)} cents={Math.round(c.right.price * 100)} color={c.right.color} onClick={() => buy(c, c.right)} title={`Buy ${c.right.name} to win`} />
                 </div>
               </Ticket>
             </li>

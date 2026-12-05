@@ -3,21 +3,8 @@
 import type { GameScore, Market, PredictionEvent } from "./types";
 import { usd } from "./money";
 
-/** Leagues the feed shows by default; everything else is behind "all sports". */
-export const FEED_LEAGUES = ["nba", "epl", "ucl", "nfl", "nhl"] as const;
-export type FeedLeague = (typeof FEED_LEAGUES)[number];
-
-export const LEAGUE_META: Record<FeedLeague, { name: string; logo: string; sport: string }> = {
-  nba: { name: "NBA", logo: "/leagues/nba.png", sport: "Basketball" },
-  epl: { name: "Premier League", logo: "/leagues/epl.png", sport: "Football" },
-  ucl: { name: "Champions League", logo: "/leagues/ucl.png", sport: "Football" },
-  nfl: { name: "NFL", logo: "/leagues/nfl.png", sport: "American football" },
-  nhl: { name: "NHL", logo: "/leagues/nhl.png", sport: "Ice hockey" },
-};
-
-export function leagueMeta(id: string): { name: string; logo: string | null; sport: string | null } {
-  return (LEAGUE_META as Record<string, { name: string; logo: string; sport: string }>)[id] ?? { name: id.toUpperCase(), logo: null, sport: null };
-}
+export { FEED_LEAGUES, LEAGUE_META, DEFAULT_LEAGUES, SPORTS, cleanTitle, leagueMeta, sideLabel, sportOf } from "./leagues";
+export type { LeagueInfo, SportGroup } from "./leagues";
 
 export const STAKES = [5, 10, 25] as const;
 export type Stake = (typeof STAKES)[number];

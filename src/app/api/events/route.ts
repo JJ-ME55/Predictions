@@ -9,7 +9,9 @@ export async function GET(req: NextRequest) {
   const sub = q.get("subcategory");
   const filter = q.get("filter") ?? "live";
   if (!FILTERS.has(filter)) return Response.json({ error: "bad filter" }, { status: 400 });
-  const parts = ["category=sports", `filter=${filter}`, "start=0", "end=40", "sortBy=volume"];
+  // Jupiter caps a page at 100. The all-sports upcoming list asks for the full page.
+  const end = Math.min(100, Math.max(1, Number(q.get("end")) || 40));
+  const parts = ["category=sports", `filter=${filter}`, "start=0", `end=${end}`, "sortBy=volume"];
   if (isId(sub)) parts.push(`subcategory=${sub}`);
   return respond(await jupGet(`/events?${parts.join("&")}`, 45_000));
 }

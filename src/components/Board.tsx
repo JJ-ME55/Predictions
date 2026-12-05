@@ -12,18 +12,22 @@ import { TradeModal } from "./TradeModal";
 import { Lockup, Mark } from "./Mark";
 import { fmtUsd } from "@/lib/money";
 import { getOwner, getServerOwner, setOwner, subscribe } from "@/lib/ownerStore";
-import { buildDeck, crestUrl, FEED_LEAGUES, LEAGUE_META, type FeedLeague } from "@/lib/chaos";
+import { getServerSession, getSession, subscribe as subscribeChaos } from "@/lib/chaosStore";
+import { buildDeck, crestUrl, DEFAULT_LEAGUES, LEAGUE_META, SPORTS, sportOf } from "@/lib/chaos";
+import { LeagueBadge } from "./LeagueBadge";
+import { FavouritesSheet } from "./FavouritesSheet";
+import { ComingSoon } from "./ComingSoon";
 import type { PredictionEvent } from "@/lib/types";
 
-/** What is live right now across the five leagues: a count and the crests of the first few, for the Chaos hero. */
-function useLiveNow() {
+/** What is live right now in the favourite leagues: a count and the crests of the first few, for the Chaos hero. */
+function useLiveNow(leagues: readonly string[]) {
   return useQuery({
     queryKey: ["events", "*", "live"],
     queryFn: () => fetch("/api/events?filter=live").then((r) => r.json()).then((d) => (d.data ?? []) as PredictionEvent[]),
     staleTime: 15_000,
     refetchInterval: 30_000,
     select: (events) => {
-      const deck = buildDeck(events, { leagues: FEED_LEAGUES, skip: new Set() });
+      const deck = buildDeck(events, { leagues, skip: new Set() });
       const crests = deck
         .flatMap((c) => [crestUrl(c.league, c.left.abbr, c.left.imageUrl), crestUrl(c.league, c.right.abbr, c.right.imageUrl)])
         .filter((u): u is string => !!u)
@@ -73,25 +77,56 @@ function ChaosHero({ live, crests }: { live: number | undefined; crests: string[
   );
 }
 
-type Tab = "all" | FeedLeague;
-
-function LeagueTabs({ tab, onTab }: { tab: Tab; onTab: (t: Tab) => void }) {
+/** Sport tabs built from the favourites, with league chips under the chosen sport. */
+function SportTabs({
+  favourites,
+  sport,
+  league,
+  onSport,
+  onLeague,
+  onEdit,
+}: {
+  favourites: readonly string[];
+  sport: string | null;
+  league: string | null;
+  onSport: (s: string | null) => void;
+  onLeague: (l: string | null) => void;
+  onEdit: () => void;
+}) {
   const pill = (on: boolean) =>
     `flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
       on ? "border-fg bg-fg text-bg" : "border-line bg-raised text-dim hover:text-fg"
     }`;
+  const sports = SPORTS.filter((sp) => sp.leagues.some((l) => favourites.includes(l)));
+  const chips = sport ? (SPORTS.find((sp) => sp.id === sport)?.leagues ?? []).filter((l) => favourites.includes(l)) : [];
   return (
-    <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
-      <button onClick={() => onTab("all")} className={pill(tab === "all")}>
-        All
-      </button>
-      {FEED_LEAGUES.map((l) => (
-        <button key={l} onClick={() => onTab(l)} className={pill(tab === l)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={LEAGUE_META[l].logo} alt="" className="h-5 w-5 rounded-full bg-white object-contain p-0.5" />
-          {LEAGUE_META[l].name}
+    <div className="mt-5">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <button onClick={() => onSport(null)} className={pill(sport === null)}>
+          All
         </button>
-      ))}
+        {sports.map((sp) => (
+          <button key={sp.id} onClick={() => onSport(sp.id)} className={pill(sport === sp.id)}>
+            {sp.name}
+          </button>
+        ))}
+        <button onClick={onEdit} className="flex h-9 shrink-0 items-center rounded-full border border-dashed border-line-strong px-3 text-xs text-dim hover:text-fg" title="Choose your leagues">
+          + Leagues
+        </button>
+      </div>
+      {chips.length > 1 ? (
+        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+          <button onClick={() => onLeague(null)} className={pill(league === null)}>
+            All {SPORTS.find((sp) => sp.id === sport)?.name.toLowerCase()}
+          </button>
+          {chips.map((l) => (
+            <button key={l} onClick={() => onLeague(l)} className={pill(league === l)}>
+              {LEAGUE_META[l].logo || LEAGUE_META[l].short !== LEAGUE_META[l].name ? <LeagueBadge league={l} size={20} /> : null}
+              {LEAGUE_META[l].name}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -100,9 +135,20 @@ export function Board() {
   const owner = useSyncExternalStore(subscribe, getOwner, getServerOwner);
   const { positions, scores, board } = useGameday(owner);
   const held = useMemo(() => new Set(board?.games.map((g) => g.eventId) ?? []), [board]);
-  const liveNow = useLiveNow();
-  const [tab, setTab] = useState<Tab>("all");
-  const leagues = tab === "all" ? [...FEED_LEAGUES] : [tab];
+  const session = useSyncExternalStore(subscribeChaos, getSession, getServerSession);
+  const favourites = session.leagues.length ? session.leagues : [...DEFAULT_LEAGUES];
+  const liveNow = useLiveNow(favourites);
+  const [sport, setSport] = useState<string | null>(null);
+  const [league, setLeague] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const pickSport = (s: string | null) => {
+    setSport(s);
+    setLeague(null);
+  };
+  // A favourite dropped from the sheet while its tab is open falls back to "All".
+  const sportLeagues = sport ? (SPORTS.find((sp) => sp.id === sport)?.leagues ?? []).filter((l) => favourites.includes(l)) : [];
+  const leagues = league && favourites.includes(league) ? [league] : sport && sportLeagues.length ? sportLeagues : favourites;
+  const title = league && favourites.includes(league) ? `${LEAGUE_META[league].name} on now` : sport && sportLeagues.length ? `${sportOf(sportLeagues[0])?.name} on now` : "On now";
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-4 sm:px-6">
@@ -181,8 +227,11 @@ export function Board() {
         </section>
       ) : null}
 
-      <LeagueTabs tab={tab} onTab={setTab} />
-      <GamesList leagues={leagues} held={held} title={tab === "all" ? "On now" : `${LEAGUE_META[tab].name} on now`} />
+      <SportTabs favourites={favourites} sport={sport} league={league} onSport={pickSport} onLeague={setLeague} onEdit={() => setEditing(true)} />
+      <GamesList leagues={leagues} held={held} title={title} />
+      {editing || !session.onboarded ? <FavouritesSheet session={session} firstRun={!session.onboarded} onClose={() => setEditing(false)} /> : null}
+
+      <ComingSoon />
 
       <footer className="mt-12 border-t border-line pt-4 text-[11px] leading-relaxed text-mute">
         Prediction markets by Jupiter on Solana. Orders are filled by Jupiter&apos;s keeper after you sign; prices can move before the fill. Not

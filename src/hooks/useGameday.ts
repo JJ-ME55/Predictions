@@ -82,24 +82,46 @@ export function useGameday(owner: string | null) {
 }
 
 /** Discovery: live and upcoming events in the given leagues, live first, soonest to end on top. */
+/**
+ * Games to list for a set of leagues. One or two leagues fetch per league; a longer
+ * list (the favourites) uses the all-sports live and upcoming pages and filters,
+ * so a board with ten favourites is two calls, not twenty.
+ */
 export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
-  const subs = leagues.slice(0, 5);
+  const perLeague = leagues.length > 0 && leagues.length <= 2;
   const queries = useQueries({
-    queries: subs.flatMap((sub) =>
-      (["live", "upcoming"] as const).map((filter) => ({
-        queryKey: ["events", sub, filter],
-        queryFn: () => getJson<{ data: PredictionEvent[] }>(`/api/events?subcategory=${sub}&filter=${filter}`).then((d) => d.data ?? []),
-        staleTime: 60_000,
-        refetchInterval: 90_000,
-      })),
-    ),
+    queries: perLeague
+      ? leagues.flatMap((sub) =>
+          (["live", "upcoming"] as const).map((filter) => ({
+            queryKey: ["events", sub, filter],
+            queryFn: () => getJson<{ data: PredictionEvent[] }>(`/api/events?subcategory=${sub}&filter=${filter}`).then((d) => d.data ?? []),
+            staleTime: 60_000,
+            refetchInterval: 90_000,
+          })),
+        )
+      : [
+          {
+            queryKey: ["events", "*", "live"],
+            queryFn: () => getJson<{ data: PredictionEvent[] }>("/api/events?filter=live").then((d) => d.data ?? []),
+            staleTime: 15_000,
+            refetchInterval: 30_000,
+          },
+          {
+            queryKey: ["events", "*", "upcoming"],
+            queryFn: () => getJson<{ data: PredictionEvent[] }>("/api/events?filter=upcoming&end=100").then((d) => d.data ?? []),
+            staleTime: 60_000,
+            refetchInterval: 90_000,
+          },
+        ],
   });
   const events = useMemo(() => {
     const seen = new Set<string>();
+    const want = new Set(leagues);
     const out: PredictionEvent[] = [];
     for (const q of queries) {
       for (const e of q.data ?? []) {
         if (heldEventIds.has(e.eventId) || seen.has(e.eventId) || !e.beginAt) continue;
+        if (!perLeague && want.size > 0 && !want.has(e.subcategory)) continue;
         seen.add(e.eventId);
         out.push(e);
       }
@@ -111,7 +133,8 @@ export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
     };
     out.sort((a, b) => Number(b.isLive) - Number(a.isLive) || close(a) - close(b) || Number(a.beginAt) - Number(b.beginAt));
     return out.slice(0, 24);
-  }, [queries, heldEventIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queries, heldEventIds, leagues.join(",")]);
   const scores = useScores(events.filter((e) => e.isLive).map((e) => e.eventId));
   return { events, scores: scores.data ?? {}, loading: queries.some((q) => q.isPending) };
 }

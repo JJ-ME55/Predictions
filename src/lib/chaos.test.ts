@@ -146,3 +146,13 @@ test("combo slip: one leg per game, estimate multiplies the odds", () => {
   assert.ok(Math.abs(estimateCombo(slip, 5) - 5 / 0.61 / 0.52) < 1e-9);
   assert.equal(estimateCombo([], 5), 0);
 });
+
+test("people sports: surnames and clean titles", async () => {
+  const { cleanTitle, sideLabel } = await import("./leagues");
+  assert.equal(sideLabel("ufc", "Ian Machado Garry", "ian1"), "Garry");
+  assert.equal(sideLabel("boxing", "Vergil Ortiz Jr", "ortiz"), "Ortiz");
+  assert.equal(sideLabel("nba", "Boston Celtics", "BOS"), "BOS");
+  assert.equal(cleanTitle("ufc", "UFC Fight Night: Yaroslav Amosov vs. Ian Machado Garry (Welterweight, Main Card)"), "Yaroslav Amosov v Ian Machado Garry");
+  assert.equal(cleanTitle("atp", "Soma Bay 2: Svyatoslav Gulin vs Leo Borg"), "Svyatoslav Gulin v Leo Borg");
+  assert.equal(cleanTitle("epl", "Chelsea FC vs. Liverpool FC"), "Chelsea FC v Liverpool FC");
+});

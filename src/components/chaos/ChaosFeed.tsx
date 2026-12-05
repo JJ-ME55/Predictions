@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useChaos } from "@/hooks/useChaos";
 import { useSwipeOrders } from "@/hooks/useSwipeOrders";
-import { estimateCombo, FEED_LEAGUES, LEAGUE_META, legFrom, makePick, sessionTotals, type Card, type Side } from "@/lib/chaos";
-import { addPick, addSlipLeg, markSeen, resetDeck, spent, toggleLeague, update } from "@/lib/chaosStore";
+import { estimateCombo, legFrom, makePick, sessionTotals, type Card, type Side } from "@/lib/chaos";
+import { LeagueBadge } from "@/components/LeagueBadge";
+import { FavouritesSheet } from "@/components/FavouritesSheet";
+import { addPick, addSlipLeg, markSeen, resetDeck, spent, update } from "@/lib/chaosStore";
 import { fmtUsd } from "@/lib/money";
 import { SwipeCard, type Dir } from "./SwipeCard";
 import { StakeSheet } from "./StakeSheet";
@@ -95,12 +97,11 @@ export function ChaosFeed() {
             ) : (
               <>
                 <span className="flex -space-x-1.5">
-                  {FEED_LEAGUES.filter((l) => session.leagues.includes(l)).map((l) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={l} src={LEAGUE_META[l].logo} alt={LEAGUE_META[l].name} className="h-5 w-5 rounded-full bg-white object-contain p-0.5" />
+                  {session.leagues.slice(0, 5).map((l) => (
+                    <LeagueBadge key={l} league={l} size={20} className="border border-card" />
                   ))}
                 </span>
-                <span className="whitespace-nowrap">{session.leagues.length === FEED_LEAGUES.length ? "all 5" : `${session.leagues.length}`} ▾</span>
+                <span className="num whitespace-nowrap">{session.leagues.length} ▾</span>
               </>
             )}
           </button>
@@ -254,48 +255,8 @@ export function ChaosFeed() {
         </button>
       </footer>
 
-      {sheet === "leagues" ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center" onClick={() => setSheet(null)}>
-          <div className="w-full max-w-md rounded-2xl border border-line-strong bg-card p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="display text-3xl font-bold leading-none">What are you into?</h3>
-            <p className="mt-1 text-xs text-mute">Live games first, the one ending soonest on top.</p>
-            <ul className="mt-3 grid grid-cols-1 gap-2">
-              {FEED_LEAGUES.map((l) => {
-                const on = !session.allSports && session.leagues.includes(l);
-                return (
-                  <li key={l}>
-                    <button
-                      onClick={() => toggleLeague(l)}
-                      className={`flex h-14 w-full items-center gap-3 rounded-xl border px-3 text-left ${on ? "border-fg bg-raised" : "border-line bg-raised"}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={LEAGUE_META[l].logo} alt="" className="h-9 w-9 rounded-lg bg-white object-contain p-1" />
-                      <span className="flex-1">
-                        <span className="block text-sm font-semibold text-fg">{LEAGUE_META[l].name}</span>
-                        <span className="block text-[11px] text-mute">{LEAGUE_META[l].sport}</span>
-                      </span>
-                      <span className={`num text-xs ${on ? "text-fg" : "text-mute"}`}>{on ? "on" : "off"}</span>
-                    </button>
-                  </li>
-                );
-              })}
-              <li>
-                <button
-                  onClick={() => update({ allSports: !session.allSports })}
-                  className={`flex h-12 w-full items-center justify-between rounded-xl border px-3 text-sm ${session.allSports ? "border-fg bg-fg text-bg" : "border-line bg-raised text-dim"}`}
-                >
-                  <span>Everything live, any sport</span>
-                  <span className="num text-xs">{liveCount} live</span>
-                </button>
-              </li>
-            </ul>
-            <div className="mt-4 flex justify-end">
-              <button onClick={() => setSheet(null)} className="h-9 rounded-lg bg-live px-4 text-sm font-semibold text-black">
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
+      {sheet === "leagues" || !session.onboarded ? (
+        <FavouritesSheet session={session} liveCount={liveCount} firstRun={!session.onboarded} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === "combo" ? <ComboSheet session={session} onClose={() => setSheet(null)} /> : null}
       {sheet === "stake" ? <StakeSheet session={session} canTrade={canTrade} onClose={() => setSheet(null)} /> : null}

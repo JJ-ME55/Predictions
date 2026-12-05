@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE } from "react";
 import type React from "react";
 import type { Card } from "@/lib/chaos";
-import { crestUrl, leagueMeta, mult, STAKES, whenLabel, type Stake } from "@/lib/chaos";
+import { cleanTitle, crestUrl, leagueMeta, mult, sideLabel, STAKES, whenLabel, type Stake } from "@/lib/chaos";
+import { LeagueBadge } from "@/components/LeagueBadge";
 import type { GameScore } from "@/lib/types";
 import { fmtUsd } from "@/lib/money";
 import { TeamChip, tint } from "@/components/Ticket";
@@ -165,7 +166,7 @@ export function SwipeCard({
             transform: `translateX(-50%) rotate(${shown === "left" ? -10 : 10}deg) scale(${0.85 + 0.15 * strength})`,
           }}
         >
-          {focus.abbr ?? focus.name}
+          {sideLabel(card.league, focus.name, focus.abbr)}
         </div>
       ) : null}
 
@@ -202,10 +203,7 @@ export function SwipeCard({
           />
           <div className="relative flex items-center justify-between text-xs text-dim">
             <span className="flex items-center gap-2">
-              {league.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={league.logo} alt="" className="h-7 w-7 rounded-full bg-white object-contain p-0.5" />
-              ) : null}
+              {league.logo || league.short !== league.name ? <LeagueBadge league={card.league} size={28} /> : null}
               <span>{league.name}</span>
             </span>
             {card.isLive ? (
@@ -214,7 +212,7 @@ export function SwipeCard({
               </span>
             ) : null}
           </div>
-          <h3 className="display relative mt-3 text-center text-4xl font-bold leading-[0.95]">{card.title}</h3>
+          <h3 className="display relative mt-3 text-center text-4xl font-bold leading-[0.95]">{cleanTitle(card.league, card.title)}</h3>
           {score?.score ? <div className="display relative mt-2 text-center text-7xl font-bold leading-none">{score.score}</div> : null}
 
           <div className="relative flex flex-1 flex-col items-center justify-center gap-2 py-3 text-center text-lg leading-[2.1] text-fg sm:text-xl">
@@ -222,14 +220,14 @@ export function SwipeCard({
               {focus ? (
                 <>
                   <Pill on color={focus.color}>
-                    {focus.abbr ?? focus.name}
+                    {sideLabel(card.league, focus.name, focus.abbr)}
                   </Pill>{" "}
                   to win
                 </>
               ) : (
                 <>
-                  <Pill color={card.left.color}>← {card.left.abbr ?? card.left.name}</Pill> or{" "}
-                  <Pill color={card.right.color}>{card.right.abbr ?? card.right.name} →</Pill> to win
+                  <Pill color={card.left.color}>← {sideLabel(card.league, card.left.name, card.left.abbr)}</Pill> or{" "}
+                  <Pill color={card.right.color}>{sideLabel(card.league, card.right.name, card.right.abbr)} →</Pill> to win
                 </>
               )}
             </div>
@@ -253,10 +251,10 @@ export function SwipeCard({
               <tr className="text-[11px] uppercase tracking-wider text-dim">
                 <th className="w-1/4 pb-1 text-left font-medium"></th>
                 <th className="pb-1 text-right font-semibold" style={{ color: shown === "left" ? "var(--fg)" : "var(--fg-dim)" }}>
-                  <span className="inline-flex items-center gap-1.5"><TeamChip color={card.left.color} />{card.left.abbr ?? card.left.name}</span>
+                  <span className="inline-flex items-center gap-1.5"><TeamChip color={card.left.color} />{sideLabel(card.league, card.left.name, card.left.abbr)}</span>
                 </th>
                 <th className="pb-1 text-right font-semibold" style={{ color: shown === "right" ? "var(--fg)" : "var(--fg-dim)" }}>
-                  <span className="inline-flex items-center gap-1.5"><TeamChip color={card.right.color} />{card.right.abbr ?? card.right.name}</span>
+                  <span className="inline-flex items-center gap-1.5"><TeamChip color={card.right.color} />{sideLabel(card.league, card.right.name, card.right.abbr)}</span>
                 </th>
               </tr>
             </thead>

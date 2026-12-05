@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { leagueMeta, mult } from "@/lib/chaos";
+import { cleanTitle, leagueMeta, mult } from "@/lib/chaos";
+import { LeagueBadge } from "./LeagueBadge";
 
 /** Team colour as a translucent tint, for a held side. Anything that is not a 6-digit hex gets no tint. */
 export function tint(color: string | null | undefined): string | undefined {
@@ -97,10 +98,7 @@ export function TicketHeader({
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 text-xs text-dim">
-          {l.logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.logo} alt="" className="h-5 w-5 rounded-full bg-white object-contain p-px" />
-          ) : null}
+          {l.logo || l.short !== l.name ? <LeagueBadge league={league} size={20} /> : null}
           <span>{l.name}</span>
           {live ? (
             <span className="num ml-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-live">
@@ -110,7 +108,7 @@ export function TicketHeader({
             <span className="num ml-1 text-[11px]">{when}</span>
           ) : null}
         </div>
-        <h3 className="display mt-1 truncate text-2xl font-bold leading-none">{title.replace(" vs. ", " v ")}</h3>
+        <h3 className="display mt-1 truncate text-2xl font-bold leading-none">{cleanTitle(league, title)}</h3>
       </div>
       {right ?? (score ? <div className="display shrink-0 text-4xl font-bold leading-none">{score}</div> : null)}
     </header>
