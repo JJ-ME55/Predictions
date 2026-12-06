@@ -186,27 +186,27 @@ export default async function SharePage({ params, searchParams }: Props) {
               <p className="text-center text-[11px] uppercase tracking-widest text-mute">
                 {sharer} backed {legs[0].side}. Your call.
               </p>
-              <Link
+              <a
                 href={takeHref}
                 className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
                 style={{ background: legs[0].color ?? "var(--live)", borderColor: legs[0].color ?? "var(--live)", color: onColor(legs[0].color) }}
               >
                 Back {legs[0].side} too
-              </Link>
-              <Link
+              </a>
+              <a
                 href={fadeHref}
                 className="display flex h-16 flex-col items-center justify-center rounded-xl border-2 leading-none"
                 style={{ background: fade.color ?? "var(--raised)", borderColor: fade.color ?? "var(--line-strong)", color: onColor(fade.color) }}
               >
                 <span className="text-2xl font-bold">Fade {legs[0].side}</span>
                 <span className="mt-1 text-sm font-semibold opacity-80">back {fade.side}</span>
-              </Link>
+              </a>
               {verified ? <p className="text-center text-[11px] text-mute">Your order is a separate position on the same market, filled by Jupiter from your own wallet.</p> : null}
             </>
           ) : (
-            <Link href={takeHref} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">
+            <a href={takeHref} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">
               {single ? `Back ${legs[0].side}` : "Take this slip"}
-            </Link>
+            </a>
           )}
         </div>
       )}
