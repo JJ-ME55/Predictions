@@ -144,7 +144,7 @@ with open(lst, "w", encoding="utf-8") as fh:
         lengths.append(d)
         t0 += d
 silent = os.path.join(COMP, "picture-v4.mp4")
-run(["-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent])
+run(["-reinit_filter", "0", "-f", "concat", "-safe", "0", "-i", lst, "-vf", "fps=30,setpts=PTS-STARTPTS", *ENC, silent])  # re-encoded: a stream copy leaves overlapping pts at segment joins, which drops the overlays
 total = t0
 
 # Overlays at absolute times: chapter wipes across the cuts, proof callouts, lower thirds, corner bugs.
