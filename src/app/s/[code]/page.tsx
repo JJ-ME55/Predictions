@@ -6,6 +6,7 @@ import { fmtMult, sharePath, slipHeadline, slipMult, type SharedLeg } from "@/li
 import { buildReceipt, isSignature, shortKey, type Receipt } from "@/lib/receipt";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { Lockup } from "@/components/Mark";
+import { TakeLink } from "@/components/TakeLink";
 import { Refresh } from "@/components/Refresh";
 import { cents, fmtUsd, usd } from "@/lib/money";
 
@@ -141,10 +142,13 @@ export default async function SharePage({ params, searchParams }: Props) {
   const sig = first(q.tx);
   const receipt = single && who ? await buildReceipt(who, legs[0], isSignature(sig) ? sig : null) : null;
   const verified = receipt?.state === "verified";
-  const vs = verified ? `&vs=${receipt!.owner}` : "";
-  const takeHref = single ? `/?slip=${encodeURIComponent(code)}${vs}` : `/chaos?slip=${encodeURIComponent(code)}`;
+  const vsOwner = verified ? receipt!.owner : null;
+  const vs = vsOwner ? `&vs=${vsOwner}` : "";
+  const takeCode = decodeURIComponent(code);
+  const takeHref = single ? `/?slip=${encodeURIComponent(takeCode)}${vs}` : `/chaos?slip=${encodeURIComponent(takeCode)}`;
   const fade = single && legs[0].fade ? legs[0].fade : null;
-  const fadeHref = fade ? `/?slip=${encodeURIComponent(sharePath([fade]).slice(3))}${vs}` : null;
+  const fadeCode = fade ? sharePath([fade]).slice(3) : null;
+  const fadeHref = fadeCode ? `/?slip=${encodeURIComponent(fadeCode)}${vs}` : null;
   const sharer = verified ? shortKey(receipt!.owner) : "They";
   // Waiting on the chain or the index: re-check every few seconds until the receipt settles.
   const settling = !!receipt && !verified && (receipt.state === "unavailable" || (!!receipt.tx?.recent && receipt.tx.state !== "failed" && receipt.tx.state !== "other-signer"));
@@ -186,27 +190,31 @@ export default async function SharePage({ params, searchParams }: Props) {
               <p className="text-center text-[11px] uppercase tracking-widest text-mute">
                 {sharer} backed {legs[0].side}. Your call.
               </p>
-              <a
+              <TakeLink
                 href={takeHref}
+                code={takeCode}
+                vs={vsOwner}
                 className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
                 style={{ background: legs[0].color ?? "var(--live)", borderColor: legs[0].color ?? "var(--live)", color: onColor(legs[0].color) }}
               >
                 Back {legs[0].side} too
-              </a>
-              <a
+              </TakeLink>
+              <TakeLink
                 href={fadeHref}
+                code={fadeCode!}
+                vs={vsOwner}
                 className="display flex h-16 flex-col items-center justify-center rounded-xl border-2 leading-none"
                 style={{ background: fade.color ?? "var(--raised)", borderColor: fade.color ?? "var(--line-strong)", color: onColor(fade.color) }}
               >
                 <span className="text-2xl font-bold">Fade {legs[0].side}</span>
                 <span className="mt-1 text-sm font-semibold opacity-80">back {fade.side}</span>
-              </a>
+              </TakeLink>
               {verified ? <p className="text-center text-[11px] text-mute">Your order is a separate position on the same market, filled by Jupiter from your own wallet.</p> : null}
             </>
           ) : (
-            <a href={takeHref} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">
+            <TakeLink href={takeHref} code={takeCode} vs={vsOwner} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">
               {single ? `Back ${legs[0].side}` : "Take this slip"}
-            </a>
+            </TakeLink>
           )}
         </div>
       )}
