@@ -147,6 +147,20 @@ const SCENES = {
     return (t) => { lock.style.opacity = out(seg(t, 0, 0.5)); url.style.opacity = out(seg(t, 0.4, 0.9)); l2.style.opacity = out(seg(t, 0.8, 1.3)); l3.style.opacity = out(seg(t, 1.0, 1.5)); };
   },
 
+  /** Still: the cover for the submission page and the repo. ?shot=…png (a phone screenshot) */
+  cover() {
+    const ph = `<div class="phone" style="left:1270px;top:63px;width:458px;height:954px"><div class="screen"><img src="${Q.shot ?? ""}" style="object-fit:cover;object-position:top"></div></div>`;
+    stage.innerHTML = `<div class="bg"></div>${ph}
+      <div style="position:absolute;left:140px;top:120px;width:1060px">
+        <div style="display:flex;align-items:center;gap:20px">${MARK(64)}<div class="display" style="font-size:96px;letter-spacing:.03em">Evens</div></div>
+        <div class="display" style="font-size:132px;margin-top:56px;line-height:.88">Back it.<br>Prove it.<br><span style="color:var(--live)">Dare a mate</span><br>to fade it.</div>
+        <div style="font-size:31px;line-height:1.35;color:var(--dim);margin-top:44px;max-width:880px">Pick a side on any live game. Every pick is a real position on Jupiter's prediction markets, signed in your own wallet, with a receipt anyone can check on-chain.</div>
+        <div class="num" style="font-size:34px;color:var(--live);margin-top:44px">playevens.vercel.app</div>
+        <div class="num" style="font-size:17px;letter-spacing:.3em;color:var(--mute);margin-top:18px">JUPITER PREDICTION · SOLANA</div>
+      </div>`;
+    return () => {};
+  },
+
   /** 5s: two phones, same game, opposite sides. ?a=…png&b=…png&score=2-1 */
   side() {
     const ph = (x, img, label, tone) => `<div style="position:absolute;left:${x}px;top:${GEO.phone.y}px;width:${GEO.phone.w}px;height:${GEO.phone.h}px" class="phone"><div class="screen"><img src="${img}"></div>

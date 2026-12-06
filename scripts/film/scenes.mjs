@@ -29,7 +29,8 @@ await page.waitForTimeout(200);
 
 if (seconds === 0) {
   mkdirSync("out/film/png", { recursive: true });
-  await page.evaluate(() => window.render(0));
+  // ?t= picks the moment of the scene to freeze; the default is its first frame.
+  await page.evaluate((t) => window.render(t), Number(params.get("t") ?? 0));
   await page.screenshot({ path: join("out/film/png", `${name}.png`), omitBackground: true });
   console.log("png", name);
 } else {
