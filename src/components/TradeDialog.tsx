@@ -133,7 +133,7 @@ export function TradeDialog(p: TradeDialogProps) {
       >
         {vs ? (
           <p className="mb-3 rounded-lg border border-line bg-raised px-3 py-2 text-xs text-dim">
-            Head to head with <span className="num text-fg">{shortKey(vs)}</span>. Their position is real and on-chain; yours will be too.
+            Head to head with <span className="num text-fg">{shortKey(vs)}</span>
           </p>
         ) : null}
         <label className="flex flex-col gap-1 text-xs text-dim">
@@ -254,14 +254,12 @@ export function TradeDialog(p: TradeDialogProps) {
         </p>
         {ok && vs ? (
           <p className="mt-2 text-sm text-fg">
-            Head to head with <span className="num">{shortKey(vs)}</span>. Two wallets, two positions, one game.
+            Head to head with <span className="num">{shortKey(vs)}</span>
           </p>
         ) : null}
         {canShare ? (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-raised p-3">
-            <div className="text-xs text-dim">
-              <span className="font-semibold text-fg">Send it to a mate.</span> The link carries this fill, so they can check it on-chain, then back it or fade it.
-            </div>
+            <div className="text-sm text-fg">Send the receipt to a mate.</div>
             <ShareButton
               legs={[{ eventId: req.eventId!, marketId: req.marketId, isYes: req.isYes }]}
               owner={me}
