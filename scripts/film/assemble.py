@@ -46,11 +46,20 @@ def caption(text, start=0.6, size=36, x=120, y=None, wrap=0):
     return out
 
 
-def phone(name, src, start=0.0, length=None, cap=""):
-    """A 3x phone capture inside the bezel, on the slate background."""
+def phone(name, src, start=0.0, length=None, cap="", blur=()):
+    """A 3x phone capture inside the bezel, on the slate background.
+    blur: (x, y, w, h, t0, t1) regions of the 426×922 screen blurred between two times (names on a share sheet)."""
     out = os.path.join(COMP, f"{name}.mp4")
     length = length or (duration(src) - start)
-    vf = f"[1:v]scale=426:922:flags=lanczos,setsar=1[v];[0:v][v]overlay=747:79[a];[a][2:v]overlay=0:0,format=yuv420p{caption(cap, y=H - 260, wrap=28)}"
+    vf = "[1:v]scale=426:922:flags=lanczos,setsar=1[v0]"
+    if blur:
+        vf += f";[v0]split={len(blur) + 1}[p0]" + "".join(f"[r{i}]" for i in range(len(blur)))
+        for i, (x, y, w, h, t0, t1) in enumerate(blur):
+            vf += f";[r{i}]crop={w}:{h}:{x}:{y},boxblur=luma_radius=12:luma_power=3:chroma_radius=6:chroma_power=3[b{i}];[p{i}][b{i}]overlay={x}:{y}:enable='between(t,{t0},{t1})'[p{i + 1}]"
+        vf += f";[p{len(blur)}]null[v]"
+    else:
+        vf += ";[v0]null[v]"
+    vf += f";[0:v][v]overlay=747:79[a];[a][2:v]overlay=0:0,format=yuv420p{caption(cap, y=H - 260, wrap=28)}"
     run(["-loop", "1", "-i", os.path.join(PNG, "bg.png"), "-ss", str(start), "-i", src, "-i", os.path.join(PNG, "frame.png"), "-filter_complex", vf, "-t", str(length), *ENC, out])
     return out
 
@@ -101,7 +110,8 @@ cut = [
      [("hit", 0.0, 0.7)]),
     (scene("pull"), [("pull", 0.15, 1.0)]),
     # Take 1, the share: share sheet, WhatsApp, the challenge text with the receipt link.
-    (phone("take1b", os.path.join(SRC, "take1.mp4"), start=12.4, cap="Send the receipt to a mate. They can back it or take the other side."),
+    (phone("take1b", os.path.join(SRC, "take1.mp4"), start=12.4, cap="Send the receipt to a mate. They can back it or take the other side.",
+           blur=((0, 536, 426, 116, 0, 2.1), (0, 176, 426, 470, 1.9, 3.7), (0, 836, 170, 56, 1.9, 3.7))),
      [("tap", 0.4, 1.0), ("ping", 3.2, 1.0)]),
     (scene("card-fade"), [("hit", 0.0, 1.0)]),
     # Take 2, Wallet A opens the link: receipt, Fade, head to head with B, signs, FILLED, the head-to-head page.
