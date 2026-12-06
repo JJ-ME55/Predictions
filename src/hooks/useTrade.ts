@@ -34,9 +34,18 @@ export interface BuiltTx {
 
 export type TradeStep = "idle" | "building" | "review" | "signing" | "submitting" | "confirming" | "done" | "error";
 
+/** The position an order will change: how the fill is detected once Jupiter's order account is gone. */
+export interface Watch {
+  marketId: string;
+  isYes: boolean;
+  /** Contracts held before the order, as a decimal string; "0" when none. */
+  prior: string;
+}
+
 interface State {
   step: TradeStep;
   built: BuiltTx | null;
+  watch: Watch | null;
   signature: string | null;
   fill: string | null; // created | partiallyfilled | filled | failed
   error: string | null;
@@ -45,7 +54,20 @@ interface State {
   elapsedMs: number | null;
 }
 
-const initial: State = { step: "idle", built: null, signature: null, fill: null, error: null, signed: false, elapsedMs: null };
+const initial: State = { step: "idle", built: null, watch: null, signature: null, fill: null, error: null, signed: false, elapsedMs: null };
+
+type Pos = { marketId: string; isYes: boolean; contractsDecimal: string; claimed?: boolean };
+async function heldContracts(owner: string, marketId: string, isYes: boolean): Promise<string | null> {
+  try {
+    const r = await fetch(`/api/positions?owner=${owner}&fresh=1`, { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { data?: Pos[] };
+    const p = (j.data ?? []).find((x) => x.marketId === marketId && x.isYes === isYes && !x.claimed);
+    return p ? p.contractsDecimal : "0";
+  } catch {
+    return null;
+  }
+}
 
 /** One line per order in the server log: how long the fill took and how it ended. Never blocks the flow. */
 function logFill(body: Record<string, unknown>) {
@@ -82,20 +104,22 @@ export function useTrade() {
     set(initial);
   }, []);
 
-  const build = useCallback(async (url: string, body: unknown) => {
+  const build = useCallback(async (url: string, body: unknown, watch?: { marketId: string; isYes: boolean }) => {
     cancelled.current = false;
     const mine = ++seq.current;
     set({ ...initial, step: "building" });
     try {
-      const built = await post<BuiltTx>(url, body);
+      // Snapshot what the wallet holds on that market now, so the fill shows as a change.
+      const me = publicKey?.toBase58();
+      const [built, prior] = await Promise.all([post<BuiltTx>(url, body), watch && me ? heldContracts(me, watch.marketId, watch.isYes) : Promise.resolve(null)]);
       if (mine !== seq.current) return; // dialog changed while the quote was in flight
       if (!built.transaction) throw new Error(built.message ?? "No transaction returned (already settled?)");
-      set({ ...initial, step: "review", built });
+      set({ ...initial, step: "review", built, watch: watch ? { ...watch, prior: prior ?? "0" } : null });
     } catch (e) {
       if (mine !== seq.current) return;
       set({ ...initial, step: "error", error: (e as Error).message });
     }
-  }, []);
+  }, [publicKey]);
 
   const signAndSend = useCallback(async () => {
     const built = s.built;
@@ -131,15 +155,32 @@ export function useTrade() {
         set((p) => ({ ...p, step: "done", fill: "filled", elapsedMs: Date.now() - signedAt }));
         logFill({ kind: "claim", ms: Date.now() - signedAt, signature: res.signature });
       } else {
+        // Jupiter's order account disappears once the keeper fills it, so the status endpoint
+        // alone can go quiet. The wallet's own position on that market is the other witness:
+        // a buy grows it, a sell shrinks it.
         const deadline = Date.now() + 90_000;
+        const watch = s.watch;
         let fill = "created";
+        let tick = 0;
         while (Date.now() < deadline && !cancelled.current) {
-          await new Promise((r) => setTimeout(r, 2500));
-          const r = await fetch(`/api/trade/status?order=${orderPubkey}`);
-          if (r.ok) {
+          await new Promise((r) => setTimeout(r, tick === 0 ? 1500 : 2500));
+          tick += 1;
+          const r = await fetch(`/api/trade/status?order=${orderPubkey}`).catch(() => null);
+          if (r?.ok) {
             const j = (await r.json()) as { status?: string };
             fill = j.status ?? fill;
             if (fill === "filled" || fill === "failed") break;
+          }
+          if (watch) {
+            const now = await heldContracts(me, watch.marketId, watch.isYes);
+            if (now !== null) {
+              const was = Number(watch.prior) || 0;
+              const held = Number(now) || 0;
+              if (built.order?.isBuy ? held > was : held < was) {
+                fill = "filled";
+                break;
+              }
+            }
           }
         }
         const elapsedMs = Date.now() - signedAt;
@@ -157,7 +198,7 @@ export function useTrade() {
         return { ...p, step: "error", error: msg.replace(/\.?$/, "") + note };
       });
     }
-  }, [s.built, s.signed, publicKey, signTransaction, qc]);
+  }, [s.built, s.signed, s.watch, publicKey, signTransaction, qc]);
 
   return { ...s, build, signAndSend, reset, me: publicKey?.toBase58() ?? null };
 }

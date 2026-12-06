@@ -25,7 +25,7 @@ export function TradeModal() {
   useEffect(() => {
     t.reset();
     if (!req) return;
-    if (req.kind === "sell") t.build("/api/trade/close", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey });
+    if (req.kind === "sell") t.build("/api/trade/close", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey }, { marketId: req.position.marketId, isYes: req.position.isYes });
     if (req.kind === "claim") t.build("/api/trade/claim", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [req]);
@@ -42,9 +42,9 @@ export function TradeModal() {
   if (!req) return null;
   const close = () => openTrade(null);
   const rebuild = () => {
-    if (req.kind === "sell") t.build("/api/trade/close", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey });
+    if (req.kind === "sell") t.build("/api/trade/close", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey }, { marketId: req.position.marketId, isYes: req.position.isYes });
     else if (req.kind === "claim") t.build("/api/trade/claim", { ownerPubkey: req.position.ownerPubkey, positionPubkey: req.position.pubkey });
-    else if (me) t.build("/api/trade/order", { ownerPubkey: me, marketId: req.marketId, isYes: req.isYes, usd: Number(amount) });
+    else if (me) t.build("/api/trade/order", { ownerPubkey: me, marketId: req.marketId, isYes: req.isYes, usd: Number(amount) }, { marketId: req.marketId, isYes: req.isYes });
   };
 
   return (
