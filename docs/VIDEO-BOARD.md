@@ -29,11 +29,11 @@ address, X links the post to you). If a mate can do take 2 on their own phone, b
 
 - YOU, phone, two takes, portrait, native resolution, cropped later to the dialog (no
   balances on screen):
-  - Take 1 (Wallet A): ticket → side → $5 → Get quote → review → Phantom sign → FILLED →
+  - Take 1 (Wallet A): ticket → side → $5 → Get quote → review → Solflare sign → FILLED →
     tap Share in the FILLED dialog (the link carries the fill) → share sheet. No cut inside
     the sign step.
   - Take 2 (Wallet B): open the shared link → share page shows "Backed on-chain" with
-    wallet, stake, entry and View fill → tap Fade → quote and stake → Phantom sign → FILLED →
+    wallet, stake, entry and View fill → tap Fade → quote and stake → Solflare sign → FILLED →
     tap "See it head to head" → the head-to-head page with both positions and the score.
     Hold on that page for five seconds. That page is the hero shot now, not a composite.
 - YOU, X: post the card from Wallet A's share for real.
@@ -50,12 +50,12 @@ address, X links the post to you). If a mate can do take 2 on their own phone, b
 | 3 | 0:17–0:18 | Transition | Board contracts into a phone viewport; frame fades on. | Whoosh |
 | 4 | 0:18–0:27 | Find: phone | Favourites sheet, two leagues on, "Show me games". Board. Tap GO: the ticket expands into the swipe card. One real swipe right; the side lights. No coach shown. | Tap, swipe, soft hit |
 | 5 | 0:27–0:31 | Acca | Combo on. Three quick swipes right. The slip bar reads "Combo · 3 · 8.6x". | Three ticks |
-| 6 | 0:31–0:49 | Back it (Wallet A, take 1) | Side → $5 → quote → review ("You pay $5.00", "Won't fill above …") → Phantom sign → FILLED → position row. | Music builds; hit on FILLED |
+| 6 | 0:31–0:49 | Back it (Wallet A, take 1) | Side → $5 → quote → review ("You pay $5.00", "Won't fill above …") → Solflare sign → FILLED → position row. | Music builds; hit on FILLED |
 | 7 | 0:49–0:54 | Proof | Solscan, 5s: zoom to status Success, the signature, and the program the instruction hit. Back to the position row. | Low hit |
 | 8 | 0:54–1:01 | Share | Tap share. The 1200×630 ticket pulls out of the phone and sits alone on slate. | Ticket pull |
 | 9 | 1:01–1:08 | On X (real) | Browser frame: your real post, card preview rendered. | Ping |
 | 10 | 1:08–1:14 | Receive (take 2) | Second phone frame. Tap the post → share page: "A backed Manchester United" then two buttons: "Back United too" and "Fade United · back Coventry". | Tap |
-| 11 | 1:14–1:28 | Fade it (take 2) | Tap the fade → dialog opens on Coventry → real quote and stake → Phantom sign → FILLED. | Music peak; hit on FILLED |
+| 11 | 1:14–1:28 | Fade it (take 2) | Tap the fade → dialog opens on Coventry → real quote and stake → Solflare sign → FILLED. | Music peak; hit on FILLED |
 | 12 | 1:28–1:33 | Proof | Solscan for the second signature, 5s, same three things legible. | Low hit |
 | 13 | 1:33–1:40 | Result | Both phones side by side: A backing, B fading, same game, live score and clock between them. Held 5s. Then Cash out → "You get at least" quote on one. | Tick |
 | 14 | 1:40–1:50 | The build | Three columns, see below. Music only, no voice. | Music resolves |
