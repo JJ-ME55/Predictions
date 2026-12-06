@@ -4,10 +4,10 @@ Where to post: open a new issue at https://github.com/blowfishxyz/blocklist/issu
 
 ---
 
-**Title:** False positive: gameday-sigma.vercel.app (Evens, Solana prediction-market front end) blocked "Scam site detected" in Solflare
+**Title:** False positive: playevens.vercel.app and gameday-sigma.vercel.app (Evens, Solana prediction-market front end) blocked "Scam site detected" in Solflare
 
-**Domain:** `gameday-sigma.vercel.app`
-**Reported by:** Evens, [YOUR CONTACT EMAIL]
+**Domains:** `playevens.vercel.app` and `gameday-sigma.vercel.app` (same Vercel project)
+**Reported by:** Evens (GitHub: JJ-ME55)
 **Source:** https://github.com/JJ-ME55/Predictions (public)
 
 Solflare mobile (iOS, in-app browser) blocks every transaction from our site with "Scam site detected. We blocked the transaction to protect your assets." The dApp receives the block as a user cancel. The domain is not on the public Phantom blocklist (phantom/blocklist, checked 4 Dec 2026), and the wording matches the Blowfish verdict other reporters here have seen in Solflare, so we believe it is the transaction-time scan.
@@ -28,6 +28,8 @@ The site is a hackathon entry for the Solana Foundation "Perps and Prediction Ma
 
 ### Example
 
-[PASTE: date/time UTC (first seen 4 Dec 2026 about 06:35 UK), Solflare iOS version, market name (Blackhawks v Blues, NHL), and a Solscan link to the same order placed through jup.ag/predictions if you have one]
+- First seen 4 Dec 2026 about 06:35 UTC on `gameday-sigma.vercel.app` (Blackhawks v Blues, NHL).
+- Reproduced 6 Dec 2026 at 15:31 UTC on `playevens.vercel.app`, Solflare iOS in-app browser: a $5 buy on Everton v Fulham (Jupiter event POLY-1473374), wallet `6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG`, a fresh wallet with no history. The site connected without any warning; the block appeared on the first `signTransaction`. Screenshot available on request.
+- The transaction was the unchanged response of `POST /prediction/v1/orders` for that market, so the same bytes jup.ag/predictions would produce for the same wallet.
 
 We would appreciate a review and removal of the flag. Happy to provide anything else needed.
