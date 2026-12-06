@@ -130,6 +130,10 @@ and keeps a last-good copy for ten minutes so a 429 degrades to slightly old dat
   the position account rather than the fill transaction.
 - The public RPC is used by default for `getTransaction`; set `SOLANA_RPC` for anything busier.
 - Jupiter blocks US and South Korean IPs, so the app is unavailable there.
+- Wallet scanners flag the Vercel domains: Solflare hard-blocks every transaction with "Scam site
+  detected" (Blowfish verdict, false-positive appeal filed 6 December 2026), Backpack warns at
+  connect and lets you proceed. The transactions are Jupiter's own order bytes, unchanged. The
+  recording was made with Backpack.
 
 A real mainnet fill and its receipt: _added after the recording on 6 December_.
 
