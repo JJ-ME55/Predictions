@@ -15,12 +15,13 @@
   .bg.grain::after { content:""; position:absolute; inset:0; background-image: radial-gradient(rgba(242,138,50,0.14) 1px, transparent 1.2px); background-size: 22px 22px; opacity:.45;
       -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 40%); mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 40%); }
   .display { font-family:"Big Shoulders"; font-weight:800; text-transform:uppercase; line-height:.86; letter-spacing:.005em; }
-  .micro { font-family:"Plex", monospace; font-size:22px; letter-spacing:.32em; text-transform:uppercase; color:var(--dim); }
-  .sub { font-size:34px; line-height:1.3; color:var(--dim); font-weight:400; }
+  .micro { font-family:"Plex", monospace; font-size:22px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
+  .sub { font-size:52px; line-height:1.22; color:rgba(232,236,242,.86); font-weight:500; }
   .m { position:absolute; left:160px; right:160px; }
   .rule { height:8px; background:var(--or); width:220px; }
   .bars { display:inline-block; }
   .wordmark { font-family:"Big Shoulders"; font-weight:800; text-transform:uppercase; letter-spacing:.02em; }
+  .or { color:var(--or); }
 </style>
 </head>
 <body>
@@ -49,56 +50,59 @@ const CARDS = {
   logo_dark: () => `${bg(false)}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:40px">${MARK(150)}<span class="wordmark" style="font-size:170px;line-height:1">Evens</span></div>`,
   logo_white_alpha: () => `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:40px">${MARK(150)}<span class="wordmark" style="font-size:170px;line-height:1">Evens</span></div>`,
   symbol_orange_alpha: () => `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${MARK(560, "#F28A32")}</div>`,
-  lockup: () => `${bg(false)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px"><div style="display:flex;align-items:center;gap:40px">${MARK(150)}<span class="wordmark" style="font-size:170px;line-height:1">Evens</span></div><div class="micro" style="color:var(--or)">Back it · Fade it · On-chain</div></div>`,
-  // 5 opening title
+  lockup: () => `${bg(false)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px"><div style="display:flex;align-items:center;gap:40px">${MARK(150)}<span class="wordmark" style="font-size:170px;line-height:1">Evens</span></div><div class="sub" style="font-size:44px">Back it. Fade it. On-chain.</div></div>`,
+  // 5 opening: lockup, the proposition, one orange rule. The only rule in the family.
   opening: () => `${bg()}
-    <div style="position:absolute;left:160px;top:300px;display:flex;align-items:center;gap:44px">${MARK(140)}<span class="wordmark" style="font-size:160px;line-height:1">Evens</span></div>
-    <div class="m" style="top:520px"><div class="display" style="font-size:150px;color:var(--fg)">Real sports markets.<br>One board.</div><div class="rule" style="margin-top:40px"></div></div>
-    <div class="micro" style="position:absolute;left:160px;top:960px">Jupiter Prediction · Solana · playevens.vercel.app</div>`,
-  // 6–8 the triplet
-  one_game: () => statement("One game.", "", "01"),
+    <div style="position:absolute;left:160px;top:260px;display:flex;align-items:center;gap:44px">${MARK(140)}<span class="wordmark" style="font-size:160px;line-height:1">Evens</span></div>
+    <div class="m" style="top:500px"><div class="display" style="font-size:160px">Real sports markets.<br>One board.</div><div class="rule" style="margin-top:44px"></div></div>`,
+  // 6 centred, nothing else on the frame
+  one_game: () => `${bg()}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center"><div class="display" style="font-size:420px">One game.</div></div>`,
+  // 7 the split: the mark is the divider
   two_sides: () => `${bg()}
-    <div style="position:absolute;left:0;top:0;width:960px;height:1080px"></div>
     <div style="position:absolute;left:960px;top:0;width:960px;height:1080px;background:var(--el);opacity:.45"></div>
-    <div style="position:absolute;left:906px;top:420px">${MARK(110, "#F28A32")}</div>
-    <div class="display" style="position:absolute;left:160px;top:380px;font-size:300px">Two</div>
-    <div class="display" style="position:absolute;left:1120px;top:380px;font-size:300px">Sides.</div>
-    ${label("02")}${bug()}`,
-  on_chain: () => statement("On-chain.", "Every position is yours, signed by your wallet, visible on Solscan.", "03"),
-  // 9–11 the mechanic
-  back_your_pick: () => statement("Back|your pick.", "A real position on Jupiter's market, from your own wallet.", "Pick"),
-  fade_your_mate: () => statement("Fade|your mate.", "Open their receipt. Take the other side of the same game.", "Oppose"),
-  same_game: () => `${bg()}${label("Compare")}
-    <div class="m" style="top:50%;transform:translateY(-52%)">
-      <div class="display" style="font-size:260px">Same game.</div>
-      <div style="display:flex;align-items:center;gap:40px;margin-top:10px">${MARK(120, "#F28A32")}<div class="display" style="font-size:260px">Opposite sides.</div></div>
-      <div class="sub" style="margin-top:40px">Two wallets. Two positions. Both on-chain.</div>
-    </div>${bug()}`,
-  // 12 build
-  built: () => `${bg()}${label("Hackathon · 1–8 Dec 2026")}
-    <div class="m" style="top:200px"><div class="display" style="font-size:190px">Built this week.</div><div class="rule" style="margin-top:30px"></div></div>
-    <div style="position:absolute;left:160px;top:520px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:80px;width:1600px">
-      <div><div class="micro">Before the launch</div><div class="sub" style="margin-top:22px;font-size:30px;color:var(--fg)">Game Day: a board of Jupiter sports markets<br>Buy and cash out from a wallet</div></div>
-      <div><div class="micro" style="color:var(--or)">Built 1–8 Dec</div><div class="sub" style="margin-top:22px;font-size:30px;color:var(--fg)">Chaos: one game per card, swipe to back<br>Combo slips settled in one signature<br>18 leagues, six sports, favourites<br>SOL → USDC top-up through Jupiter Swap<br>Receipts, back or fade links, head to head<br>The Evens brand</div></div>
-      <div><div class="micro">Live on mainnet</div><div class="sub" style="margin-top:22px;font-size:30px;color:var(--fg)">Every item on this card<br>Real fills on 4 and 6 December<br>playevens.vercel.app</div></div>
-    </div>`,
+    <div style="position:absolute;left:898px;top:430px">${MARK(124, "#F28A32")}</div>
+    <div class="display" style="position:absolute;right:1030px;top:390px;font-size:300px">Two</div>
+    <div class="display" style="position:absolute;left:1090px;top:390px;font-size:300px">Sides.</div>`,
+  // 8 headline and sentence work together, no decoration
+  on_chain: () => `${bg()}<div class="m" style="top:300px"><div class="display" style="font-size:300px">On-chain.</div>
+    <div class="sub" style="margin-top:48px;max-width:1300px">Your position. Your wallet.<br>Verifiable on Solscan.</div></div>`,
+  // 9 headline high, sentence low: the frame breathes
+  back_your_pick: () => `${bg()}<div class="display" style="position:absolute;left:160px;top:150px;font-size:300px">Back<br>your pick.</div>
+    <div class="sub" style="position:absolute;left:160px;bottom:150px;max-width:1300px">A real position on Jupiter's market,<br>from your own wallet.</div>`,
+  // 10 right-aligned, one orange word
+  fade_your_mate: () => `${bg()}<div class="display" style="position:absolute;right:160px;top:150px;font-size:300px;text-align:right"><span class="or">Fade</span><br>your mate.</div>
+    <div class="sub" style="position:absolute;right:160px;bottom:150px;max-width:1300px;text-align:right">Open their receipt.<br>Take the other side of the same game.</div>`,
+  // 11 two lines, the mark leads the second
+  same_game: () => `${bg()}<div class="m" style="top:50%;transform:translateY(-50%)">
+      <div class="display" style="font-size:280px">Same game.</div>
+      <div style="display:flex;align-items:center;gap:44px;margin-top:16px">${MARK(130, "#F28A32")}<div class="display" style="font-size:280px">Opposite sides.</div></div>
+      <div class="sub" style="margin-top:56px">Two wallets. Two positions. Both on-chain.</div></div>`,
+  // 12 editorial: headline and a sentence on the left, the list on the right
+  built: () => `${bg()}
+    <div style="position:absolute;left:160px;top:150px;width:720px">
+      <div class="display" style="font-size:190px">Built<br>this week.</div>
+      <div class="sub" style="margin-top:48px;font-size:40px">Game Day was a board and a buy button.<br>Everything below landed between<br>1 and 8 December, on mainnet.</div></div>
+    <div style="position:absolute;left:1000px;top:170px;width:780px">
+      ${["Chaos: one game per card, swipe to back", "Combo slips settled in one signature", "18 leagues across six sports, with favourites", "SOL to USDC top-up through Jupiter Swap", "Receipts, back or fade links, head to head", "The Evens brand"].map((t) => `<div style="display:flex;align-items:flex-start;gap:22px;margin-bottom:34px"><div style="margin-top:14px;flex:none">${MARK(26, "#F28A32")}</div><div class="sub" style="font-size:40px;line-height:1.2">${t}</div></div>`).join("")}
+    </div>
+    <div class="micro" style="position:absolute;left:160px;bottom:90px">Live at playevens.vercel.app</div>`,
   // 13 closing
   closing: () => `${bg()}
-    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px">
       <div style="display:flex;align-items:center;gap:40px">${MARK(140)}<span class="wordmark" style="font-size:160px;line-height:1">Evens</span></div>
-      <div class="display" style="font-size:96px;color:var(--fg)">Same game. <span style="color:var(--or)">Two sides.</span></div>
-      <div class="micro" style="margin-top:20px">playevens.vercel.app</div>
-      <div class="micro" style="font-size:18px">Jupiter Prediction on Solana · Not available from the US or South Korea</div>
+      <div class="display" style="font-size:110px">Same game. <span class="or">Two sides.</span></div>
+      <div class="sub" style="font-size:40px;margin-top:10px">playevens.vercel.app</div>
+      <div class="micro" style="font-size:18px;margin-top:30px">Jupiter Prediction on Solana · Not available from the US or South Korea</div>
     </div>`,
-  // 14 corner bug, 15 lower third + proof callout components (drawn over a neutral plate)
-  corner_bug: () => `${bg(false)}${bug(1640, 960, 36)}${bug(160, 960, 24)}`,
+  // 14 corner bug: a component, used on three shots only
+  corner_bug: () => `${bg(false)}${bug(1640, 960, 36)}`,
+  // 15 lower third and proof frame
   lower_third: () => `${bg(false)}
-    <div style="position:absolute;left:160px;top:880px;display:flex;align-items:stretch;gap:0">
+    <div style="position:absolute;left:160px;top:880px;display:flex;align-items:stretch">
       <div style="width:8px;background:var(--or)"></div>
-      <div style="padding:16px 28px;background:rgba(37,49,66,.85)"><div class="micro" style="font-size:16px">Prove</div><div style="font-size:34px;margin-top:6px">The signed transaction. Success, signer, program.</div></div>
+      <div style="padding:20px 32px;background:rgba(37,49,66,.85)"><div class="sub" style="font-size:40px;color:var(--fg)">The signed transaction. Success, signer, program.</div></div>
     </div>
-    <div style="position:absolute;left:1000px;top:300px;width:700px;height:120px;border:3px solid var(--or);border-radius:4px"></div>
-    <div class="micro" style="position:absolute;left:1000px;top:260px;font-size:16px;color:var(--or)">Proof callout frame · sits on the signature row</div>`,
+    <div style="position:absolute;left:1000px;top:300px;width:700px;height:120px;border:3px solid var(--or);border-radius:4px"></div>`,
 };
 document.getElementById("stage").innerHTML = (CARDS[Q.card] ?? (() => "no card"))();
 window.ready = document.fonts.ready;
