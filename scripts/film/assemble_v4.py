@@ -150,18 +150,24 @@ total = t0
 # Overlays at absolute times: chapter wipes across the cuts, proof callouts, lower thirds, corner bugs.
 inputs, chain, i = [], [], 1
 base = "[0:v]"
+
+
+def pad(t):
+    """Lead a PNG sequence with transparent frames so it starts at t. (A setpts shift leaves the input idle for
+    minutes while the main stream catches up, and ffmpeg's buffer queue then drops the sequence's frames.)"""
+    return f"format=rgba,tpad=start_duration={t:.4f}:start_mode=add:color=black@0.0"
 for (path, _, overlays), off, length in zip(cut, offsets, lengths):
     for o in overlays:
         if o[0] == "chapter":
             t = off - 18 / FPS  # the cut sits under the full cover (f18 of the 24-frame comp), the bars part over the new shot
             inputs += ["-framerate", str(FPS), "-i", os.path.join(SEQ, "chapter", "%04d.png")]
-            chain.append(f"[{i}:v]setpts=PTS+{t:.4f}/TB[o{i}];{base}[o{i}]overlay=eof_action=pass:enable='between(t,{t:.4f},{t + 24 / FPS:.4f})'[b{i}]")
+            chain.append(f"[{i}:v]{pad(t)}[o{i}];{base}[o{i}]overlay=eof_action=pass:enable='between(t,{t:.4f},{t + 24 / FPS:.4f})'[b{i}]")
         elif o[0] == "seq":
             _, name, at, until = o
             t = off + at
             end = off + (until if until is not None else length)
             inputs += ["-framerate", str(FPS), "-i", os.path.join(SEQ, name, "%04d.png")]
-            chain.append(f"[{i}:v]setpts=PTS+{t:.4f}/TB[o{i}];{base}[o{i}]overlay=eof_action=pass:enable='between(t,{t:.4f},{end:.4f})'[b{i}]")
+            chain.append(f"[{i}:v]{pad(t)}[o{i}];{base}[o{i}]overlay=eof_action=pass:enable='between(t,{t:.4f},{end:.4f})'[b{i}]")
         elif o[0] == "bug":
             t = off + o[1]
             inputs += ["-loop", "1", "-i", BUG]
