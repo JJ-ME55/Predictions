@@ -70,6 +70,8 @@ export default function PicksStages() {
   const [ready, setReady] = useState(false);
   const [only, setOnly] = useState<string | null>(null);
   useEffect(() => {
+    // Dev page only: the URL is the external system, read once after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOnly(new URLSearchParams(window.location.search).get("only"));
     setReady(true);
   }, []);

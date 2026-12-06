@@ -6,6 +6,7 @@ import { fmtMult, sharePath, slipHeadline, slipMult, type SharedLeg } from "@/li
 import { buildReceipt, isSignature, shortKey, type Receipt } from "@/lib/receipt";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { Lockup } from "@/components/Mark";
+import { Refresh } from "@/components/Refresh";
 import { cents, fmtUsd, usd } from "@/lib/money";
 
 /** Black or off-white text, whichever reads on a team colour. */
@@ -70,6 +71,20 @@ function ReceiptBlock({ r }: { r: Receipt }) {
     return <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-dim">Fill details for {who} are temporarily unavailable.</p>;
   }
   if (r.state === "no-position") {
+    // A transaction this wallet signed minutes ago is on-chain (or landing), but Jupiter's index
+    // has no position yet: say exactly that, with no badge, and keep checking. Older transactions
+    // get no benefit of the doubt.
+    if (r.tx?.recent && (r.tx.state === "ok" || r.tx.state === "pending")) {
+      return (
+        <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-dim">
+          <span className="live-dot mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-live align-middle" />
+          {r.tx.state === "ok" ? `${who} signed a transaction that is confirmed on-chain. Jupiter has not indexed a position on this market yet.` : `${who} signed a transaction that is still landing on-chain.`}{" "}
+          <a className="underline" href={`https://solscan.io/tx/${r.tx.signature}`} target="_blank" rel="noreferrer">
+            View fill
+          </a>
+        </p>
+      );
+    }
     return <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-dim">No position found for {who} on this market.</p>;
   }
   const p = r.position!;
@@ -131,9 +146,12 @@ export default async function SharePage({ params, searchParams }: Props) {
   const fade = single && legs[0].fade ? legs[0].fade : null;
   const fadeHref = fade ? `/?slip=${encodeURIComponent(sharePath([fade]).slice(3))}${vs}` : null;
   const sharer = verified ? shortKey(receipt!.owner) : "They";
+  // Waiting on the chain or the index: re-check every few seconds until the receipt settles.
+  const settling = !!receipt && !verified && (receipt.state === "unavailable" || (!!receipt.tx?.recent && receipt.tx.state !== "failed" && receipt.tx.state !== "other-signer"));
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-12 pt-5">
+      {settling ? <Refresh everyMs={5_000} /> : null}
       <header className="flex items-center justify-between">
         <Link href="/" className="leading-none">
           <Lockup size={22} />

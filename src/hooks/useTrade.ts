@@ -41,9 +41,16 @@ interface State {
   fill: string | null; // created | partiallyfilled | filled | failed
   error: string | null;
   signed: boolean; // once true, this built tx must never be signed again
+  /** Wallet approval to a filled (or failed) order, in milliseconds. */
+  elapsedMs: number | null;
 }
 
-const initial: State = { step: "idle", built: null, signature: null, fill: null, error: null, signed: false };
+const initial: State = { step: "idle", built: null, signature: null, fill: null, error: null, signed: false, elapsedMs: null };
+
+/** One line per order in the server log: how long the fill took and how it ended. Never blocks the flow. */
+function logFill(body: Record<string, unknown>) {
+  fetch("/api/fill", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => undefined);
+}
 
 async function post<T>(url: string, body: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -109,6 +116,7 @@ export function useTrade() {
       set((p) => ({ ...p, step: "signing" }));
       const tx = VersionedTransaction.deserialize(b64.decode(built.transaction));
       const signed = await signTransaction(tx);
+      const signedAt = Date.now();
       set((p) => ({ ...p, step: "submitting", signed: true }));
       const res = await post<{ status: string; signature: string | null; error: string | null }>("/api/trade/execute", {
         signedTransaction: b64.encode(signed.serialize()),
@@ -120,7 +128,8 @@ export function useTrade() {
       // Claims have no order account to poll; they are done once executed.
       const orderPubkey = built.order?.orderPubkey;
       if (!orderPubkey) {
-        set((p) => ({ ...p, step: "done", fill: "filled" }));
+        set((p) => ({ ...p, step: "done", fill: "filled", elapsedMs: Date.now() - signedAt }));
+        logFill({ kind: "claim", ms: Date.now() - signedAt, signature: res.signature });
       } else {
         const deadline = Date.now() + 90_000;
         let fill = "created";
@@ -133,11 +142,14 @@ export function useTrade() {
             if (fill === "filled" || fill === "failed") break;
           }
         }
-        set((p) => ({ ...p, step: fill === "failed" ? "error" : "done", fill, error: fill === "failed" ? "Order could not be filled" : null }));
+        const elapsedMs = Date.now() - signedAt;
+        set((p) => ({ ...p, step: fill === "failed" ? "error" : "done", fill, error: fill === "failed" ? "Order could not be filled" : null, elapsedMs }));
+        logFill({ kind: built.order?.isBuy ? "buy" : "sell", fill, ms: elapsedMs, signature: res.signature, order: orderPubkey, costUsd: built.order?.orderCostUsd ?? null });
       }
       qc.invalidateQueries({ queryKey: ["positions"] });
     } catch (e) {
       const msg = (e as Error).message ?? String(e);
+      if (!/reject|denied|cancel|block/i.test(msg)) logFill({ kind: built.order ? (built.order.isBuy ? "buy" : "sell") : "claim", fill: "error", error: msg.slice(0, 200) });
       set((p) => {
         if (/reject|denied|cancel|block/i.test(msg)) return { ...p, step: "error", signed: false, error: friendlySignError(msg) };
         // Signed but not confirmed: the transaction may still land. Never offer a re-sign.

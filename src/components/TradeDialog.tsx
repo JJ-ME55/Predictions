@@ -18,6 +18,8 @@ export interface TradeDialogProps {
   built: BuiltTx | null;
   fill: string | null;
   signature: string | null;
+  /** Wallet approval to fill, when the order has finished. */
+  elapsedMs?: number | null;
   error: string | null;
   signed: boolean;
   amount: string;
@@ -39,6 +41,8 @@ function Line({ k, v, tone, big }: { k: string; v: string; tone?: "win" | "loss"
     </div>
   );
 }
+
+const shortKey = (pk: string) => `${pk.slice(0, 4)}…${pk.slice(-4)}`;
 
 export function tradeTitle(r: TradeRequest) {
   if (r.kind === "buy") return `${r.isYes ? "Back" : "Fade"} ${r.marketTitle}`;
@@ -84,7 +88,9 @@ function Secondary({ children, onClick }: { children: React.ReactNode; onClick: 
 }
 
 export function TradeDialog(p: TradeDialogProps) {
-  const { req, me, step, built, fill, signature, error, signed, amount, balances } = p;
+  const { req, me, step, built, fill, signature, error, signed, amount, balances, elapsedMs } = p;
+  // Opened from another wallet's receipt: this order sits opposite (or beside) theirs on the same game.
+  const vs = req.kind === "buy" && req.vs ? req.vs : null;
   const owner = req.kind === "buy" ? me : req.position.ownerPubkey;
   const wrongWallet = req.kind !== "buy" && me !== null && me !== owner;
   const o = built?.order;
@@ -93,7 +99,6 @@ export function TradeDialog(p: TradeDialogProps) {
   const canQuote = req.kind === "buy" && (step === "idle" || (step === "error" && !signed));
   // Jupiter takes the whole deposit from one token, so only the larger balance counts.
   const dollars = balances ? Math.max(balances.usdc, balances.jupusd) : null;
-  const payWith = balances ? (balances.jupusd >= n ? "JupUSD" : "USDC") : null;
   const what = req.kind === "buy" ? req.marketTitle : sideLabel(req.position).what;
 
   const solscan = signature ? (
@@ -126,6 +131,11 @@ export function TradeDialog(p: TradeDialogProps) {
           p.onQuote();
         }}
       >
+        {vs ? (
+          <p className="mb-3 rounded-lg border border-line bg-raised px-3 py-2 text-xs text-dim">
+            Head to head with <span className="num text-fg">{shortKey(vs)}</span>. Their position is real and on-chain; yours will be too.
+          </p>
+        ) : null}
         <label className="flex flex-col gap-1 text-xs text-dim">
           Stake · min $5 · {what} at {cents(req.kind === "buy" ? req.priceUsd : null)}
           <input
@@ -224,18 +234,29 @@ export function TradeDialog(p: TradeDialogProps) {
     const detail = !ok
       ? "The keeper could not fill it. Nothing was spent beyond network fees."
       : o && o.isBuy
-        ? `${fmtUsd(usd(o.orderCostUsd) + usd(o.estimatedTotalFeeUsd))} on ${what}. Pays ${fmtUsd(usd(o.newPayoutUsd))} if right.`
+        ? `${fmtUsd(usd(o.orderCostUsd) + usd(o.estimatedTotalFeeUsd))} on ${what}. Pays ${fmtUsd(usd(o.newPayoutUsd))} if right.${elapsedMs ? ` Filled in ${(elapsedMs / 1000).toFixed(elapsedMs < 10_000 ? 1 : 0)}s.` : ""}`
         : req.kind === "sell"
           ? "Proceeds are in your wallet as JupUSD."
           : "The payout is in your wallet as JupUSD.";
     const canShare = ok && req.kind === "buy" && !!req.eventId && !!me;
-    const vsHref = ok && req.kind === "buy" && req.vs && req.eventId && me ? `/vs/${req.eventId}?a=${req.vs}&b=${me}` : null;
+    const vsHref = ok && req.kind === "buy" && vs && req.eventId && me ? `/vs/${req.eventId}?a=${vs}&b=${me}` : null;
+    // The challenge that goes with the link: the stake actually paid, the game, and a dare.
+    const paid = o && o.isBuy ? fmtUsd(usd(o.orderCostUsd) + usd(o.estimatedTotalFeeUsd)) : null;
+    const challenge =
+      req.kind === "buy"
+        ? `I've put ${paid ?? "money"} on ${req.isYes ? what : `${what} not winning`}, ${req.eventTitle}. Reckon I'm wrong? Fade me on Evens:`
+        : "";
     body = (
       <div className="mt-4">
         <div className={`display text-4xl font-bold leading-none ${ok ? "text-win" : "text-loss"}`}>{headline}</div>
         <p className="mt-2 text-sm text-dim">
           {detail} {solscan}
         </p>
+        {ok && vs ? (
+          <p className="mt-2 text-sm text-fg">
+            Head to head with <span className="num">{shortKey(vs)}</span>. Two wallets, two positions, one game.
+          </p>
+        ) : null}
         {canShare ? (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-raised p-3">
             <div className="text-xs text-dim">
@@ -245,7 +266,7 @@ export function TradeDialog(p: TradeDialogProps) {
               legs={[{ eventId: req.eventId!, marketId: req.marketId, isYes: req.isYes }]}
               owner={me}
               tx={signature}
-              text={`I'm ${req.isYes ? "backing" : "fading"} ${what} on Evens. Back me or fade me:`}
+              text={challenge}
               label="Share"
             />
           </div>

@@ -56,6 +56,7 @@ export function TradeModal() {
         built={t.built}
         fill={t.fill}
         signature={t.signature}
+        elapsedMs={t.elapsedMs}
         error={t.error}
         signed={t.signed}
         amount={amount}

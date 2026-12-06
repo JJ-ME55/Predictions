@@ -21,8 +21,8 @@ export interface Receipt {
   /** Jupiter's index holds a matching position for this wallet. */
   state: ReceiptState;
   position: Position | null;
-  /** The fill transaction, when the link carried one. */
-  tx: { signature: string; state: TxState } | null;
+  /** The fill transaction, when the link carried one. `recent`: confirmed in the last 15 minutes. */
+  tx: { signature: string; state: TxState; recent: boolean } | null;
 }
 
 /** Every position Jupiter indexes for a wallet, pages merged. Undefined when the index could not be read. */
@@ -44,12 +44,20 @@ export function matchPosition(positions: readonly Position[], ref: SlipRef): Pos
 }
 
 interface RpcTx {
+  blockTime?: number | null;
   meta: { err: unknown } | null;
   transaction: { message: { accountKeys: (string | { pubkey: string })[]; header: { numRequiredSignatures: number } } };
 }
 
+export interface TxCheck {
+  state: TxState;
+  /** Unix seconds of the block, when the transaction is on-chain. */
+  blockTime: number | null;
+}
+
 /** Confirmed on an RPC, succeeded, and signed by the wallet. */
-export async function checkTx(signature: string, owner: string): Promise<TxState> {
+export async function checkTx(signature: string, owner: string): Promise<TxCheck> {
+  const t = (state: TxState, blockTime: number | null = null): TxCheck => ({ state, blockTime });
   try {
     const res = await fetch(RPC, {
       method: "POST",
@@ -63,30 +71,35 @@ export async function checkTx(signature: string, owner: string): Promise<TxState
       cache: "no-store",
       signal: AbortSignal.timeout(8_000),
     });
-    if (!res.ok) return "unavailable";
+    if (!res.ok) return t("unavailable");
     const j = (await res.json()) as { result: RpcTx | null; error?: unknown };
-    if (j.error) return "unavailable";
-    if (!j.result) return "pending";
-    if (j.result.meta?.err) return "failed";
+    if (j.error) return t("unavailable");
+    if (!j.result) return t("pending");
+    const bt = j.result.blockTime ?? null;
+    if (j.result.meta?.err) return t("failed", bt);
     const msg = j.result.transaction.message;
     const n = msg.header?.numRequiredSignatures ?? 1;
     const signers = msg.accountKeys.slice(0, n).map((k) => (typeof k === "string" ? k : k.pubkey));
-    return signers.includes(owner) ? "ok" : "other-signer";
+    return t(signers.includes(owner) ? "ok" : "other-signer", bt);
   } catch {
-    return "unavailable";
+    return t("unavailable");
   }
 }
+
+const RECENT_S = 15 * 60;
 
 export async function buildReceipt(owner: string, ref: SlipRef, signature: string | null): Promise<Receipt | null> {
   if (!isPubkey(owner)) return null;
   const sig = isSignature(signature) ? signature : null;
-  const [positions, txState] = await Promise.all([positionsFor(owner), sig ? checkTx(sig, owner) : Promise.resolve(null)]);
+  const [positions, tx] = await Promise.all([positionsFor(owner), sig ? checkTx(sig, owner) : Promise.resolve(null)]);
   const position = positions ? matchPosition(positions, ref) : null;
+  // A pending transaction has no block yet; it counts as recent, since the link was just made.
+  const recent = tx ? tx.state === "pending" || (tx.blockTime !== null && Date.now() / 1000 - tx.blockTime < RECENT_S) : false;
   return {
     owner,
     state: positions === undefined ? "unavailable" : position ? "verified" : "no-position",
     position,
-    tx: sig && txState ? { signature: sig, state: txState } : null,
+    tx: sig && tx ? { signature: sig, state: tx.state, recent } : null,
   };
 }
 

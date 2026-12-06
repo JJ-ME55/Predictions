@@ -89,6 +89,7 @@ export function useGameday(owner: string | null) {
  */
 export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
   const perLeague = leagues.length > 0 && leagues.length <= 2;
+  const leagueKey = leagues.join(",");
   const queries = useQueries({
     queries: perLeague
       ? leagues.flatMap((sub) =>
@@ -134,7 +135,7 @@ export function useRelatedEvents(leagues: string[], heldEventIds: Set<string>) {
     out.sort((a, b) => Number(b.isLive) - Number(a.isLive) || close(a) - close(b) || Number(a.beginAt) - Number(b.beginAt));
     return out.slice(0, 24);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queries, heldEventIds, leagues.join(",")]);
+  }, [queries, heldEventIds, leagueKey]);
   const scores = useScores(events.filter((e) => e.isLive).map((e) => e.eventId));
   return { events, scores: scores.data ?? {}, loading: queries.some((q) => q.isPending) };
 }

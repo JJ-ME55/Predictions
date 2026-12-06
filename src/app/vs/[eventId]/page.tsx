@@ -42,11 +42,21 @@ async function onEvent(owner: string | null, eventId: string): Promise<Position[
   return all?.filter((p) => p.eventId === eventId);
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { eventId } = await params;
+  const q = await searchParams;
   const e = await loadEvent(eventId);
   const title = e ? `${cleanTitle(e.subcategory, e.metadata.title)} · head to head · Evens` : "Head to head · Evens";
-  return { title, description: "Two wallets, opposite sides, one game. Real positions on Jupiter's prediction markets." };
+  const description = "Two wallets, one game. Real positions on Jupiter's prediction markets, each filled from its own wallet.";
+  const a = first(q.a);
+  const b = first(q.b);
+  const card = `/vs/${eventId}/card?${new URLSearchParams({ ...(a ? { a } : {}), ...(b ? { b } : {}) })}`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "website", images: [{ url: card, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [card] },
+  };
 }
 
 function Column({ label, owner, positions }: { label: string; owner: string | null; positions: Position[] | undefined }) {
@@ -134,11 +144,14 @@ export default async function VsPage({ params, searchParams }: Props) {
   const title = cleanTitle(e.subcategory, e.metadata.title);
   const live = !!score?.live;
   const rel = relation(pa, pb);
+  // Two wallets named but one has nothing indexed yet: usually a fill from seconds ago.
+  const waiting = !!a && !!b && (!pa?.length || !pb?.length);
   const href = `/vs/${eventId}?${new URLSearchParams({ ...(a ? { a } : {}), ...(b ? { b } : {}) })}`;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-12 pt-5">
-      {live ? <Refresh /> : <Refresh everyMs={60_000} />}
+      {/* A wallet that just filled shows up in Jupiter's index a few seconds later: poll fast until both are here. */}
+      <Refresh everyMs={waiting ? 5_000 : live ? 15_000 : 60_000} />
       <header className="flex items-center justify-between">
         <Link href="/" className="leading-none">
           <Lockup size={22} />
@@ -170,7 +183,7 @@ export default async function VsPage({ params, searchParams }: Props) {
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
-        <p className="display text-2xl font-bold leading-none">{rel ?? (pa?.length && pb?.length ? "Two positions. One game." : "One position so far.")}</p>
+        <p className="display text-2xl font-bold leading-none">{rel ?? (pa?.length && pb?.length ? "Two positions. One game." : waiting ? "Waiting for the second position…" : "One position so far.")}</p>
         <ShareButton legs={[]} href={href} text={`${title} on Evens. Two wallets, one game:`} />
       </div>
 
