@@ -95,6 +95,15 @@ A signature alone never produces the badge. Pending, failed, other-signer and un
 states are each named on the page. If the transaction cannot be read, the page still links the
 position account on Solscan, which is Jupiter's PDA for it.
 
+Jupiter's positions index can trail the chain by a few seconds after a fill. When the linked
+transaction is confirmed, signed by that wallet and under fifteen minutes old, but the index has
+no matching position yet, the page says exactly that, shows no badge, and re-checks every five
+seconds. An older transaction with no position reads as "No position found".
+
+Each order also posts one line to `/api/fill` (kind, outcome, milliseconds from wallet approval
+to fill, cost, signature) which goes to the server log. No wallet address, no database; it is
+how the fill times quoted here were measured.
+
 ### Head to head
 
 `/vs/<eventId>?a=<wallet>&b=<wallet>` reads both wallets' positions on that event from the same
@@ -102,7 +111,9 @@ positions index, with Jupiter's own `valueUsd`, `pnlUsd` and `payoutUsd` per pos
 live score from `GET /events/scores`. The relationship line ("Opposite sides of the same
 market", "Opposite teams to win", "Same side") is only printed when the market ids and sides make
 it certain. The two positions are separate orders on Jupiter's book; nothing is matched between
-the wallets, and the page says so.
+the wallets, and the page says so. While one named wallet has nothing indexed on the game the
+page re-checks every five seconds. `/vs/<eventId>/card?a=&b=` draws the card image for the link,
+from the same index.
 
 ### Rate limits and caching
 
