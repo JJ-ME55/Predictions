@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { resolveSlip } from "@/lib/slipResolve";
 import { fmtMult, sharePath, slipHeadline, slipMult, type SharedLeg } from "@/lib/share";
+import { buildReceipt, isSignature, shortKey, type Receipt } from "@/lib/receipt";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { Lockup } from "@/components/Mark";
-import { fmtUsd } from "@/lib/money";
+import { cents, fmtUsd, usd } from "@/lib/money";
 
 /** Black or off-white text, whichever reads on a team colour. */
 function onColor(hex: string | null): string {
@@ -22,14 +23,20 @@ export const instant = false;
 
 type Props = PageProps<"/s/[code]">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+function first(v: string | string[] | undefined): string | null {
+  return Array.isArray(v) ? v[0] ?? null : v ?? null;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { code } = await params;
+  const q = await searchParams;
   const legs = await resolveSlip(decodeURIComponent(code));
   if (!legs) return { title: "Slip not found — Evens" };
   const title = `${slipHeadline(legs)} · Evens`;
+  const who = first(q.w);
   const description =
     legs.length === 1
-      ? `${cleanTitle(legs[0].league, legs[0].eventTitle)} · ${leagueMeta(legs[0].league).name}. Back it or fade it on Solana.`
+      ? `${cleanTitle(legs[0].league, legs[0].eventTitle)} · ${leagueMeta(legs[0].league).name}. ${who ? `Backed on-chain by ${shortKey(who)}. ` : ""}Back it or fade it on Solana.`
       : legs.map((l) => l.side).join(" + ") + ". Every leg must win. Take the slip on Solana.";
   return { title, description, openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image", title, description } };
 }
@@ -56,16 +63,74 @@ function Leg({ l }: { l: SharedLeg }) {
   );
 }
 
-export default async function SharePage({ params }: Props) {
+/** The sharer's position as Jupiter and the chain report it. Never a badge from a signature alone. */
+function ReceiptBlock({ r }: { r: Receipt }) {
+  const who = shortKey(r.owner);
+  if (r.state === "unavailable") {
+    return <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-dim">Fill details for {who} are temporarily unavailable.</p>;
+  }
+  if (r.state === "no-position") {
+    return <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-dim">No position found for {who} on this market.</p>;
+  }
+  const p = r.position!;
+  const tx = r.tx;
+  const fillLink =
+    tx?.state === "ok" ? (
+      <a className="underline" href={`https://solscan.io/tx/${tx.signature}`} target="_blank" rel="noreferrer">
+        View fill
+      </a>
+    ) : (
+      <a className="underline" href={`https://solscan.io/account/${p.pubkey}`} target="_blank" rel="noreferrer">
+        View position
+      </a>
+    );
+  const txNote =
+    tx?.state === "pending" ? "The linked transaction is not on-chain yet." : tx?.state === "failed" ? "The linked transaction failed; the position comes from a different fill." : tx?.state === "other-signer" ? "The linked transaction was not signed by this wallet." : tx?.state === "unavailable" ? "Could not read the transaction right now." : null;
+  return (
+    <div className="mt-3 rounded-xl border border-win/40 bg-raised p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-win">
+          <span className="h-1.5 w-1.5 rounded-full bg-win" />
+          Backed on-chain
+        </div>
+        <span className="text-xs text-dim">{fillLink}</span>
+      </div>
+      <dl className="num mt-2 grid grid-cols-3 gap-3 text-[11px]">
+        <div>
+          <dt className="text-[9px] uppercase tracking-wider text-mute">Wallet</dt>
+          <dd className="text-fg">{who}</dd>
+        </div>
+        <div>
+          <dt className="text-[9px] uppercase tracking-wider text-mute">Stake</dt>
+          <dd className="text-fg">{fmtUsd(usd(p.totalCostUsd))}</dd>
+        </div>
+        <div>
+          <dt className="text-[9px] uppercase tracking-wider text-mute">Entry</dt>
+          <dd className="text-fg">{cents(p.avgPriceUsd)}</dd>
+        </div>
+      </dl>
+      {txNote ? <p className="mt-2 text-[11px] text-mute">{txNote}</p> : null}
+    </div>
+  );
+}
+
+export default async function SharePage({ params, searchParams }: Props) {
   const { code } = await params;
+  const q = await searchParams;
   const legs = await resolveSlip(decodeURIComponent(code));
   if (!legs) notFound();
   const single = legs.length === 1;
   const m = slipMult(legs);
   const settled = legs.some((l) => l.status !== "open");
-  const takeHref = single ? `/?slip=${encodeURIComponent(code)}` : `/chaos?slip=${encodeURIComponent(code)}`;
+  const who = first(q.w);
+  const sig = first(q.tx);
+  const receipt = single && who ? await buildReceipt(who, legs[0], isSignature(sig) ? sig : null) : null;
+  const verified = receipt?.state === "verified";
+  const vs = verified ? `&vs=${receipt!.owner}` : "";
+  const takeHref = single ? `/?slip=${encodeURIComponent(code)}${vs}` : `/chaos?slip=${encodeURIComponent(code)}`;
   const fade = single && legs[0].fade ? legs[0].fade : null;
-  const fadeHref = fade ? `/?slip=${encodeURIComponent(sharePath([fade]).slice(3))}` : null;
+  const fadeHref = fade ? `/?slip=${encodeURIComponent(sharePath([fade]).slice(3))}${vs}` : null;
+  const sharer = verified ? shortKey(receipt!.owner) : "They";
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 pb-12 pt-5">
@@ -73,7 +138,7 @@ export default async function SharePage({ params }: Props) {
         <Link href="/" className="leading-none">
           <Lockup size={22} />
         </Link>
-        <span className="text-[11px] uppercase tracking-widest text-mute">Shared slip</span>
+        <span className="text-[11px] uppercase tracking-widest text-mute">{verified ? "Receipt" : "Shared slip"}</span>
       </header>
 
       <section className="mt-6 rounded-2xl border border-line-strong bg-card p-5">
@@ -84,6 +149,7 @@ export default async function SharePage({ params }: Props) {
             <Leg key={l.marketId} l={l} />
           ))}
         </ul>
+        {receipt ? <ReceiptBlock r={receipt} /> : null}
         <div className="num mt-3 flex items-end justify-between border-t border-line pt-3">
           <div>
             <div className="text-[11px] uppercase tracking-wider text-mute">$10 pays</div>
@@ -99,7 +165,9 @@ export default async function SharePage({ params }: Props) {
         <div className="mt-4 flex flex-col gap-2">
           {single && fade && fadeHref ? (
             <>
-              <p className="text-center text-[11px] uppercase tracking-widest text-mute">They backed {legs[0].side}. Your call.</p>
+              <p className="text-center text-[11px] uppercase tracking-widest text-mute">
+                {sharer} backed {legs[0].side}. Your call.
+              </p>
               <Link
                 href={takeHref}
                 className="display flex h-14 items-center justify-center rounded-xl border-2 text-2xl font-bold"
@@ -115,6 +183,7 @@ export default async function SharePage({ params }: Props) {
                 <span className="text-2xl font-bold">Fade {legs[0].side}</span>
                 <span className="mt-1 text-sm font-semibold opacity-80">back {fade.side}</span>
               </Link>
+              {verified ? <p className="text-center text-[11px] text-mute">Your order is a separate position on the same market, filled by Jupiter from your own wallet.</p> : null}
             </>
           ) : (
             <Link href={takeHref} className="display flex h-14 items-center justify-center rounded-xl bg-live text-2xl font-bold text-bg">

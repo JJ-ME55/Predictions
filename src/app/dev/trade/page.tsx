@@ -17,7 +17,9 @@ const buyReq: TradeRequest = {
   marketTitle: "Islanders",
   isYes: true,
   priceUsd: 610000,
+  eventId: "e1",
 };
+const fadeReq: TradeRequest = { ...buyReq, marketTitle: "Sharks", vs: "7GHbQ4T1XgbLmYqk2a8T9JcYw6Wk4rhjmkUe4ANeQyDR" };
 
 const position = {
   pubkey: "Pos1",
@@ -103,6 +105,7 @@ const STAGES: Stage[] = [
   { label: "Buy · confirming", props: { req: buyReq, step: "confirming", built: buyBuilt, signed: true, signature: "5xyz" } },
   { label: "Buy · not filled", props: { req: buyReq, step: "done", built: buyBuilt, signed: true, signature: "5xyz", fill: "failed" } },
   { label: "Buy · done", props: { req: buyReq, step: "done", built: buyBuilt, signed: true, signature: "5xyz", fill: "filled" } },
+  { label: "Fade from a shared pick · done", props: { req: fadeReq, step: "done", built: buyBuilt, signed: true, signature: "5xyz", fill: "filled" } },
   { label: "Buy · short of funds", props: { req: buyReq, step: "error", balances: { usdc: 1.0, jupusd: 0.02, sol: 0.04 }, error: "This wallet holds $1.02 in USDC and JupUSD. A $5.00 pick needs at least that much in one of them." } },
   { label: "Buy · wallet rejected", props: { req: buyReq, step: "error", error: "Rejected in wallet. If the wallet said \"Scam site detected\", that is its scanner, not this order: nothing was signed. Try the other wallet (Phantom or Solflare) while we appeal the flag." } },
   { label: "Buy · signed, not confirmed", props: { req: buyReq, step: "error", signed: true, error: "Execution failed You already signed this order; check your wallet history or Solscan before trying again." } },

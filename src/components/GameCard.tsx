@@ -48,6 +48,7 @@ function Row({ p, color }: { p: Position; color: string | null }) {
     !resolved && p.marketMetadata?.status === "open" ? (
       <ShareButton
         legs={[{ eventId: p.eventId, marketId: p.marketId, isYes: p.isYes }]}
+        owner={p.ownerPubkey}
         text={`I'm ${p.isYes ? "backing" : "fading"} ${what} at ${cents(p.avgPriceUsd)} on Evens. Back me or fade me:`}
         label=""
         className="w-9 justify-center px-0"
@@ -97,7 +98,7 @@ function MoreMarkets({ eventId, eventTitle, heldIds }: { eventId: string; eventT
       {others.map((m) => {
         const label = `${m.team?.name ?? m.title}${m.sportsLine != null && m.sportsLine !== "" ? ` ${Number(m.sportsLine) > 0 ? "+" : ""}${Number(m.sportsLine)}` : ""}`;
         const buy = (isYes: boolean) =>
-          openTrade({ kind: "buy", marketId: m.marketId, eventTitle, marketTitle: label, isYes, priceUsd: isYes ? m.pricing.buyYesPriceUsd : m.pricing.buyNoPriceUsd });
+          openTrade({ kind: "buy", marketId: m.marketId, eventId: m.eventId, eventTitle, marketTitle: label, isYes, priceUsd: isYes ? m.pricing.buyYesPriceUsd : m.pricing.buyNoPriceUsd });
         return (
           <li key={m.marketId} className="num flex items-center gap-1 rounded-md border border-line bg-bg py-0.5 pl-2 pr-0.5 text-[11px] text-dim">
             <span className="text-fg">{label}</span>

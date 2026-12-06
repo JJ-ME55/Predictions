@@ -12,8 +12,17 @@ export function ShareButton({
   text,
   label = "Share",
   className = "",
+  owner,
+  tx,
+  href,
 }: {
   legs: readonly SlipRef[];
+  /** The wallet that holds the pick: the share page shows it as a verified receipt. */
+  owner?: string | null;
+  /** The fill signature, when this client signed it. */
+  tx?: string | null;
+  /** A whole path to share instead of the slip's. */
+  href?: string;
   /** The sentence next to the link in the share sheet. */
   text: string;
   label?: string;
@@ -22,7 +31,11 @@ export function ShareButton({
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const share = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const url = `${window.location.origin}${sharePath(legs)}`;
+    const q = new URLSearchParams();
+    if (owner) q.set("w", owner);
+    if (tx) q.set("tx", tx);
+    const qs = q.size ? `?${q}` : "";
+    const url = `${window.location.origin}${href ?? `${sharePath(legs)}${qs}`}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: "Evens", text, url });

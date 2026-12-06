@@ -1,0 +1,95 @@
+// A share receipt: proof that the wallet behind a shared pick really holds that position.
+// Two independent checks, neither trusted alone:
+//   1. Jupiter's positions index says the wallet holds a position on that market and side.
+//   2. The fill signature (carried in the link by the client that signed it) is a confirmed,
+//      successful transaction on an RPC, signed by that wallet.
+// A signature on its own never produces a verified badge.
+import "server-only";
+import { isPubkey, jupGet } from "./jup";
+import type { SlipRef } from "./share";
+import type { Position } from "./types";
+
+const RPC = process.env.SOLANA_RPC || process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.mainnet-beta.solana.com";
+const SIG_RE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
+export const isSignature = (s: string | null | undefined): s is string => !!s && SIG_RE.test(s);
+
+export type TxState = "ok" | "failed" | "pending" | "other-signer" | "unavailable";
+export type ReceiptState = "verified" | "no-position" | "unavailable";
+
+export interface Receipt {
+  owner: string;
+  /** Jupiter's index holds a matching position for this wallet. */
+  state: ReceiptState;
+  position: Position | null;
+  /** The fill transaction, when the link carried one. */
+  tx: { signature: string; state: TxState } | null;
+}
+
+/** Every position Jupiter indexes for a wallet, pages merged. Undefined when the index could not be read. */
+export async function positionsFor(owner: string): Promise<Position[] | undefined> {
+  if (!isPubkey(owner)) return [];
+  const all: Position[] = [];
+  for (let start = 0; start < 300; start += 50) {
+    const e = await jupGet(`/positions?ownerPubkey=${owner}&start=${start}&end=${start + 50}`, 10_000);
+    if (e.status !== 200) return undefined;
+    const body = e.body as { data?: Position[]; pagination?: { hasNext?: boolean } };
+    all.push(...(body.data ?? []));
+    if (!body.pagination?.hasNext) break;
+  }
+  return all;
+}
+
+export function matchPosition(positions: readonly Position[], ref: SlipRef): Position | null {
+  return positions.find((p) => p.marketId === ref.marketId && p.isYes === ref.isYes) ?? null;
+}
+
+interface RpcTx {
+  meta: { err: unknown } | null;
+  transaction: { message: { accountKeys: (string | { pubkey: string })[]; header: { numRequiredSignatures: number } } };
+}
+
+/** Confirmed on an RPC, succeeded, and signed by the wallet. */
+export async function checkTx(signature: string, owner: string): Promise<TxState> {
+  try {
+    const res = await fetch(RPC, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "getTransaction",
+        params: [signature, { encoding: "json", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return "unavailable";
+    const j = (await res.json()) as { result: RpcTx | null; error?: unknown };
+    if (j.error) return "unavailable";
+    if (!j.result) return "pending";
+    if (j.result.meta?.err) return "failed";
+    const msg = j.result.transaction.message;
+    const n = msg.header?.numRequiredSignatures ?? 1;
+    const signers = msg.accountKeys.slice(0, n).map((k) => (typeof k === "string" ? k : k.pubkey));
+    return signers.includes(owner) ? "ok" : "other-signer";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export async function buildReceipt(owner: string, ref: SlipRef, signature: string | null): Promise<Receipt | null> {
+  if (!isPubkey(owner)) return null;
+  const sig = isSignature(signature) ? signature : null;
+  const [positions, txState] = await Promise.all([positionsFor(owner), sig ? checkTx(sig, owner) : Promise.resolve(null)]);
+  const position = positions ? matchPosition(positions, ref) : null;
+  return {
+    owner,
+    state: positions === undefined ? "unavailable" : position ? "verified" : "no-position",
+    position,
+    tx: sig && txState ? { signature: sig, state: txState } : null,
+  };
+}
+
+export function shortKey(pk: string): string {
+  return `${pk.slice(0, 4)}…${pk.slice(-4)}`;
+}

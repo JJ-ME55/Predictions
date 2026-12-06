@@ -6,7 +6,7 @@ import { openTrade } from "@/lib/tradeStore";
 import { SideButton, Ticket, TicketHeader } from "./Ticket";
 
 function buy(c: Card, s: Side) {
-  openTrade({ kind: "buy", marketId: s.marketId, eventTitle: c.title, marketTitle: s.name, isYes: true, priceUsd: s.price * 1e6 });
+  openTrade({ kind: "buy", marketId: s.marketId, eventId: c.eventId, eventTitle: c.title, marketTitle: s.name, isYes: true, priceUsd: s.price * 1e6 });
 }
 
 /** Live and upcoming games in the chosen leagues as ticket rows with a price per side. */

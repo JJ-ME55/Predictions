@@ -12,7 +12,10 @@ confirmation hit per real fill.
 ## Recording day
 
 Sunday 6 December. Fixes deploy Saturday, you record Sunday with the fixed build.
-Windows (UK time): Premier League 14:00 and 16:30 kick-offs; NFL 18:00. Record both takes
+Game: Tottenham v Arsenal, 16:30 UK (both takes 16:45–17:05; Wallet A backs Arsenal, Wallet B
+fades to Spurs). Backup same day: seven NFL games at 18:00 UK. Hook line for today: "My mate
+thinks Arsenal win at Spurs today. I think he's wrong. So now we've both got a fiver on it."
+Record both takes
 between 15 and 35 minutes into a game, within five minutes of each other, away from the
 final whistle. Backup: Monday night NBA/NFL, still a full day before the Tuesday deadline.
 Fallback on camera: if take 2 returns NOT FILLED, re-quote and sign again. That is honest

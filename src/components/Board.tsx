@@ -138,9 +138,9 @@ export function Board() {
   const held = useMemo(() => new Set(board?.games.map((g) => g.eventId) ?? []), [board]);
   const session = useSyncExternalStore(subscribeChaos, getSession, getServerSession);
   // A share link for one pick opens the buy dialog on that side.
-  useSharedSlip((legs) => {
+  useSharedSlip((legs, vs) => {
     const l = legs[0];
-    openTrade({ kind: "buy", marketId: l.marketId, eventTitle: l.eventTitle, marketTitle: l.side, isYes: l.isYes, priceUsd: Math.round(l.price * 1e6) });
+    openTrade({ kind: "buy", marketId: l.marketId, eventId: l.eventId, eventTitle: l.eventTitle, marketTitle: l.side, isYes: l.isYes, priceUsd: Math.round(l.price * 1e6), vs });
   });
   const favourites = session.leagues.length ? session.leagues : [...DEFAULT_LEAGUES];
   const liveNow = useLiveNow(favourites);

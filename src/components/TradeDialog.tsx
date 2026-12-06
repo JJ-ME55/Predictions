@@ -6,6 +6,7 @@ import type { BuiltTx, TradeStep } from "@/hooks/useTrade";
 import { cents, fmtUsd, usd } from "@/lib/money";
 import { sideLabel } from "@/lib/gameday";
 import { TopUpButton } from "@/components/TopUpButton";
+import { ShareButton } from "@/components/ShareButton";
 
 export type Balances = { usdc: number; jupusd: number; sol: number };
 
@@ -227,16 +228,38 @@ export function TradeDialog(p: TradeDialogProps) {
         : req.kind === "sell"
           ? "Proceeds are in your wallet as JupUSD."
           : "The payout is in your wallet as JupUSD.";
+    const canShare = ok && req.kind === "buy" && !!req.eventId && !!me;
+    const vsHref = ok && req.kind === "buy" && req.vs && req.eventId && me ? `/vs/${req.eventId}?a=${req.vs}&b=${me}` : null;
     body = (
       <div className="mt-4">
         <div className={`display text-4xl font-bold leading-none ${ok ? "text-win" : "text-loss"}`}>{headline}</div>
         <p className="mt-2 text-sm text-dim">
           {detail} {solscan}
         </p>
+        {canShare ? (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-raised p-3">
+            <div className="text-xs text-dim">
+              <span className="font-semibold text-fg">Send it to a mate.</span> The link carries this fill, so they can check it on-chain, then back it or fade it.
+            </div>
+            <ShareButton
+              legs={[{ eventId: req.eventId!, marketId: req.marketId, isYes: req.isYes }]}
+              owner={me}
+              tx={signature}
+              text={`I'm ${req.isYes ? "backing" : "fading"} ${what} on Evens. Back me or fade me:`}
+              label="Share"
+            />
+          </div>
+        ) : null}
       </div>
     );
-    primary = <Primary onClick={p.onClose}>Done</Primary>;
-    secondary = null;
+    primary = vsHref ? (
+      <a href={vsHref} className="display flex h-12 w-full items-center justify-center rounded-xl bg-live text-base font-semibold text-bg">
+        See it head to head
+      </a>
+    ) : (
+      <Primary onClick={p.onClose}>Done</Primary>
+    );
+    secondary = vsHref ? <Secondary onClick={p.onClose}>Done</Secondary> : null;
   } else if (step === "error") {
     body = <p className="mt-4 text-sm text-loss">{error}</p>;
     if (signed) {

@@ -2,7 +2,18 @@
 import type { Position } from "./types";
 
 export type TradeRequest =
-  | { kind: "buy"; marketId: string; eventTitle: string; marketTitle: string; isYes: boolean; priceUsd: number }
+  | {
+      kind: "buy";
+      marketId: string;
+      eventTitle: string;
+      marketTitle: string;
+      isYes: boolean;
+      priceUsd: number;
+      /** Needed to share the fill as a receipt. */
+      eventId?: string;
+      /** The wallet whose shared pick opened this trade: the other side of a head-to-head. */
+      vs?: string | null;
+    }
   | { kind: "sell"; position: Position }
   | { kind: "claim"; position: Position };
 
