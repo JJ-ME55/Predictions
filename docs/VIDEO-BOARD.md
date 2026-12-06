@@ -30,9 +30,12 @@ address, X links the post to you). If a mate can do take 2 on their own phone, b
 - YOU, phone, two takes, portrait, native resolution, cropped later to the dialog (no
   balances on screen):
   - Take 1 (Wallet A): ticket → side → $5 → Get quote → review → Phantom sign → FILLED →
-    position row → share → share sheet. No cut inside the sign step.
-  - Take 2 (Wallet B or a mate): open the shared link → share page → tap the fade → quote
-    and stake → Phantom sign → FILLED → position row.
+    tap Share in the FILLED dialog (the link carries the fill) → share sheet. No cut inside
+    the sign step.
+  - Take 2 (Wallet B): open the shared link → share page shows "Backed on-chain" with
+    wallet, stake, entry and View fill → tap Fade → quote and stake → Phantom sign → FILLED →
+    tap "See it head to head" → the head-to-head page with both positions and the score.
+    Hold on that page for five seconds. That page is the hero shot now, not a composite.
 - YOU, X: post the card from Wallet A's share for real.
 - YOU, Loom: take A (hook, under 8s) and take B (why, about 20s, used as voiceover).
 - ME: desktop board, favourites and Chaos swipe, combo moment, X post capture, Solscan

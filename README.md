@@ -1,8 +1,13 @@
 # Evens
 
-One live board for every sports prediction-market position a wallet holds on Solana, next to the score.
+Jupiter's sports prediction markets laid out like a fixture list. Back a side from $5 in your own
+wallet, send the pick to a mate as a receipt they can check on-chain, and let them take the other
+side. Both positions then sit next to the live score.
 
 Live: https://gameday-sigma.vercel.app (functions pinned to London, since Jupiter blocks US IPs; see `vercel.json`).
+
+Built for the Solana *Perps and Prediction Markets* hackathon (1–8 December 2026). What was there
+before and what was built during the week is listed under [Hackathon work](#hackathon-work).
 
 Built against Solana's [Requests for Startups](https://solana.com/request-for-startups) request
 "Game-day mode for prediction markets" (Kyle Samani): *show open positions across games in one
@@ -36,6 +41,98 @@ wallet must be the position owner; `requiredSigners` is checked before signing. 
 market orders, so the price can move between quote and fill.
 
 Everything that moves money is signed in the user's wallet. The server routes only build and relay.
+
+## Jupiter integration and transaction flow
+
+Everything that moves money is a Solana transaction built by Jupiter, signed in the user's wallet
+and relayed by this app. The server never sees a key and never holds funds.
+
+### Single orders
+
+1. `POST /api/trade/order` checks the wallet's USDC and JupUSD balances on an RPC (`src/lib/balances.ts`),
+   picks the mint that covers the stake, and calls Jupiter `POST /orders` with `ownerPubkey`,
+   `marketId`, `isYes`, `isBuy: true`, `depositAmount` (micro-dollars) and `depositMint`. The
+   response carries the quote (cost, contracts, max price, payout, fees) and one unsigned
+   versioned transaction.
+2. The browser deserialises it, checks `requiredSigners` contains the connected wallet, and signs
+   with wallet-adapter `signTransaction` (`src/hooks/useTrade.ts`).
+3. `POST /api/trade/execute` relays the signed bytes and the build's `execution.context` to
+   Jupiter `POST /execute`, which returns the signature.
+4. The browser polls `GET /api/trade/status?order=` (Jupiter `GET /orders/status/{orderPubkey}`,
+   cached 1.5 s) until `filled` or `failed`. It is a keeper-filled market order: the price can move
+   between the quote and the fill, and a fill can fail, in which case nothing beyond network fees
+   was spent. The dialog says both.
+
+Sells (`DELETE /positions/{pubkey}`) and claims (`POST /positions/{pubkey}/claim`) follow the same
+build → sign → execute path; claims have no order account to poll.
+
+### Combos (multi-leg orders)
+
+Combos use `POST /combos/orders`, `POST /combos/execute` and `GET /combos?ownerPubkey=`
+(`src/app/api/combo/*`, `src/hooks/useCombo.ts`). As of 6 December 2026 these are not in Jupiter's
+public reference, which lists 27 prediction endpoints and no combo endpoint; they were found from
+Jupiter's own app and behave like the single-order ones. `POST /combos/orders` takes `ownerPubkey`,
+`depositMint` (USDC), `depositAmount` and `legs: [{ marketId, side: "yes" | "no" }]` (2 to 10
+distinct markets), and returns a quote (payout if every leg wins, expiry) plus one unsigned USDC
+funding transaction. Signing and relaying is one transaction; the legs are a single combo
+position on Jupiter's side, not separate fills, and `GET /combos` returns it with its payout.
+Because the endpoints are undocumented, their shape is treated as unstable: every response field
+the app reads is optional-chained and a missing one degrades to "quote unavailable", never to a
+wrong number.
+
+### Share receipts
+
+A share link is `/s/<eventId>:<marketId>[.n]?w=<wallet>&tx=<signature>`: the slip, the wallet
+that holds it and the fill signature the browser got back from `/execute`. The share page
+(`src/lib/receipt.ts`) runs two independent checks before it shows **Backed on-chain**:
+
+- Jupiter `GET /positions?ownerPubkey=` holds a position for that wallet on that market and side.
+  Stake and entry price are read from that position, never from the link.
+- `getTransaction` on an RPC returns the signature as confirmed, with no error, and with that
+  wallet among the signers.
+
+A signature alone never produces the badge. Pending, failed, other-signer and unavailable
+states are each named on the page. If the transaction cannot be read, the page still links the
+position account on Solscan, which is Jupiter's PDA for it.
+
+### Head to head
+
+`/vs/<eventId>?a=<wallet>&b=<wallet>` reads both wallets' positions on that event from the same
+positions index, with Jupiter's own `valueUsd`, `pnlUsd` and `payoutUsd` per position, and the
+live score from `GET /events/scores`. The relationship line ("Opposite sides of the same
+market", "Opposite teams to win", "Same side") is only printed when the market ids and sides make
+it certain. The two positions are separate orders on Jupiter's book; nothing is matched between
+the wallets, and the page says so.
+
+### Rate limits and caching
+
+The keyless tier is 0.5 requests per second (1 with a free key). `src/lib/jup.ts` serialises
+outgoing calls with a 150 ms gap, caches by URL with a per-call TTL, dedupes in-flight requests
+and keeps a last-good copy for ten minutes so a 429 degrades to slightly old data. Write calls
+(`jupSend`) are never cached.
+
+### Known limitations
+
+- Fills are not guaranteed; a NOT FILLED is a real outcome and is shown as one.
+- The share link carries the signature as a claim; the proof is the two checks above.
+- Jupiter's trade records carry no signature, so a receipt shared from the positions board links
+  the position account rather than the fill transaction.
+- The public RPC is used by default for `getTransaction`; set `SOLANA_RPC` for anything busier.
+- Jupiter blocks US and South Korean IPs, so the app is unavailable there.
+
+A real mainnet fill and its receipt: _added after the recording on 6 December_.
+
+## Hackathon work
+
+The first commit landed 1 December 2026 at 14:33 UTC, half an hour before the hackathon's
+launch post, as "Game Day": a read-only board of a wallet's positions next to the score, with
+buy, sell and claim through Jupiter. Everything after is hackathon work:
+
+- Chaos swipe feed (one game per card, swipe to back a side) and the combo builder on Jupiter's
+  combo endpoints.
+- Share links, the share page with Back / Fade for the recipient, and the share card image.
+- Share receipts verified against Jupiter's index and the chain; the head-to-head page.
+- Favourites, league filters, the fixture-list board, brand, copy and the product film.
 
 ## Data
 
@@ -72,6 +169,9 @@ npm test                     # pure grouping logic
 - `src/lib/jup.ts` – server-only Jupiter client with TTL cache
 - `src/hooks/useGameday.ts` – queries and derived board
 - `src/hooks/useTrade.ts` – build → sign → execute → poll state machine
+- `src/hooks/useCombo.ts`, `src/app/api/combo/*` – combo quote, execute and listing
+- `src/lib/share.ts`, `src/lib/slipResolve.ts`, `src/lib/receipt.ts` – share codes, slip resolution, receipt verification
+- `src/app/s/[code]` – share page and card image; `src/app/vs/[eventId]` – head to head
 - `src/app/api/trade/*` – order, close, claim, execute, status proxies (no caching, input-validated)
 - `src/components/*` – Board, WalletBar, Totals, GameCard, RelatedStrip
 - `docs/RFS-STRESS-TEST.md` – why this request, and what was ruled out
