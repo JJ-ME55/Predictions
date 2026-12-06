@@ -72,9 +72,10 @@ function Rail({ step, kind, fill }: { step: TradeStep; kind: TradeRequest["kind"
   );
 }
 
-function Primary({ children, onClick, type = "button", disabled }: { children: React.ReactNode; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean }) {
+function Primary({ children, onClick, type = "button", disabled, form }: { children: React.ReactNode; onClick?: () => void; type?: "button" | "submit"; disabled?: boolean; form?: string }) {
+  // The button is drawn below the body, outside any <form>: `form` ties a submit to its form.
   return (
-    <button type={type} onClick={onClick} disabled={disabled} className="h-12 w-full rounded-xl bg-live text-base font-semibold text-bg disabled:opacity-40">
+    <button type={type} form={form} onClick={onClick} disabled={disabled} className="h-12 w-full rounded-xl bg-live text-base font-semibold text-bg disabled:opacity-40">
       {children}
     </button>
   );
@@ -159,7 +160,7 @@ export function TradeDialog(p: TradeDialogProps) {
     primary = shortNow ? (
       <TopUpButton usd={n} label={`Swap SOL for ${fmtUsd(n)} and get the quote`} primary onDone={p.onQuote} />
     ) : (
-      <Primary type="submit" disabled={Number(amount) < 5}>
+      <Primary type="submit" form="quote" disabled={Number(amount) < 5}>
         {`Get quote · ${fmtUsd(n)}`}
       </Primary>
     );
