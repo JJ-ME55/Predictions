@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- Motion comps for the Evens film, rendered frame by frame by motion.mjs (window.render(t), 30 fps).
+     Fallback for the Cavalry comps in EVENS_FILM/00_BRIEF/04_CAVALRY_RESOLVE_PLAN.md: same timings, same mechanisms.
+     Every rest frame is the approved card from EVENS_FILM/09_DRAFTS/cards.html (APPROVED-contact-sheet.png). -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Big Shoulders"; src: url("../../public/fonts/BigShoulders-800.ttf"); font-weight: 800; }
+  @font-face { font-family: "Schibsted"; src: url("../../out/fonts/Schibsted.ttf"); font-weight: 100 900; }
+  @font-face { font-family: "Plex"; src: url("../../out/fonts/PlexMono.ttf"); }
+  :root { --bg:#0F1620; --fg:#E8ECF2; --or:#F28A32; --dim:#8995A5; --el:#253142; }
+  html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:transparent; font-family:"Schibsted", sans-serif; color:var(--fg); }
+  .stage { position:absolute; inset:0; }
+  .bg { position:absolute; inset:0; background:var(--bg); }
+  .display { font-family:"Big Shoulders"; font-weight:800; text-transform:uppercase; line-height:.86; letter-spacing:.005em; }
+  .micro { font-family:"Plex", monospace; font-size:22px; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); }
+  .sub { font-size:52px; line-height:1.22; color:rgba(232,236,242,.86); font-weight:500; }
+  .m { position:absolute; left:160px; right:160px; }
+  .rule { height:8px; background:var(--or); width:220px; transform-origin:left center; }
+  .bars { display:inline-block; }
+  .wordmark { font-family:"Big Shoulders"; font-weight:800; text-transform:uppercase; letter-spacing:.02em; }
+  .or { color:var(--or); }
+  .a { position:absolute; }
+  .g { will-change: transform, opacity; }
+</style>
+</head>
+<body>
+<div id="stage" class="stage"></div>
+<script>
+const Q = Object.fromEntries(new URLSearchParams(location.search));
+const FPS = 30;
+const P1 = "M3 10L6 4h16c1 0 1.8-.3 2.2-.7-.8 2.3-2.6 5.5-6.2 6.7z", P2 = "M1 20l3-6h16c1 0 1.8-.3 2.2-.7-.8 2.3-2.6 5.5-6.2 6.7z";
+const MARK = (s, c = "#E8ECF2", id = "") => `<svg class="bars" ${id ? `id="${id}"` : ""} width="${s}" height="${s * 24 / 25}" viewBox="0 0 25 24" fill="${c}"><path d="${P1}"/><path d="${P2}"/></svg>`;
+const BAR = (s, c, which, id) => `<svg class="bars a g" id="${id}" style="left:0;top:0" width="${s}" height="${s * 24 / 25}" viewBox="0 0 25 24" fill="${c}"><path d="${which === 1 ? P1 : P2}"/></svg>`;
+const bg = () => `<div class="bg"></div>`;
+const clamp = (u) => Math.max(0, Math.min(1, u));
+const oq = (u) => 1 - Math.pow(1 - clamp(u), 5);
+const ioc = (u) => { u = clamp(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+const seg = (f, a, b) => clamp((f - a) / (b - a));
+const lerp = (a, b, u) => a + (b - a) * u;
+const $ = (id) => document.getElementById(id);
+// headline entrance: rises `dist` px with opacity, outQuint, between frames a and b
+function rise(id, f, a, b, dist = 32) { const u = oq(seg(f, a, b)); const e = $(id); e.style.opacity = u; e.style.transform = `translateY(${dist * (1 - u)}px)`; }
+function fade(id, f, a, b) { $(id).style.opacity = oq(seg(f, a, b)); }
+function draw(id, f, a, b) { $(id).style.transform = `scaleX(${oq(seg(f, a, b))})`; }
+function hex(c) { return [1, 3, 5].map((k) => parseInt(c.substr(k, 2), 16)); }
+function mix(a, b, u) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], u))).join(",")})`; }
+
+const COMPS = {
+  // 1. Logo reveal, 120 f. Two bars enter from opposite sides, overshoot 4 %, lock at f42 into the mark; wordmark rises behind a mask f40–66; hold.
+  logo_reveal: {
+    html: () => `${bg()}
+      <div class="a" style="left:0;top:0;width:1920px;height:1080px">
+        ${BAR(150, "#E8ECF2", 1, "b1")}${BAR(150, "#E8ECF2", 2, "b2")}
+        <div class="a" id="wm-mask" style="left:${(1920 - (150 + 40 + 452)) / 2 + 190}px;top:${540 - 100}px;height:200px;overflow:hidden;display:flex;align-items:center">
+          <span class="wordmark g" id="wm" style="font-size:170px;line-height:1;display:block">Evens</span></div>
+      </div>`,
+    render: (f) => {
+      const x0 = (1920 - (150 + 40 + 452)) / 2, y0 = 540 - 72;
+      const u1 = oq(seg(f, 0, 30)), u2 = ioc(seg(f, 30, 42));
+      const lx = lerp(-1200, 44, u1) * (f < 30 ? 1 : 1) ; const lx2 = f < 30 ? lx : lerp(44, 0, u2);
+      $("b1").style.transform = `translate(${x0 + lx2}px,${y0}px)`;
+      $("b2").style.transform = `translate(${x0 - lx2}px,${y0}px)`;
+      rise("wm", f, 40, 66, 200);
+    },
+  },
+  // 2. End card, 120 f. Lockup fade-rise f0–18; SAME GAME. TWO SIDES. rise f14–32, TWO SIDES. turns orange at f32; URL + geo line f36–50; hold.
+  end_card: {
+    html: () => `${bg()}
+      <div class="a" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px">
+        <div class="g" id="lk" style="display:flex;align-items:center;gap:40px">${MARK(140)}<span class="wordmark" style="font-size:160px;line-height:1">Evens</span></div>
+        <div class="display g" id="hl" style="font-size:110px">Same game. <span id="ts">Two sides.</span></div>
+        <div class="sub g" id="url" style="font-size:40px;margin-top:10px">playevens.vercel.app</div>
+        <div class="micro g" id="geo" style="font-size:18px;margin-top:30px">Jupiter Prediction on Solana · Not available from the US or South Korea</div>
+      </div>`,
+    render: (f) => { rise("lk", f, 0, 18, 24); rise("hl", f, 14, 32, 32); $("ts").style.color = mix("#E8ECF2", "#F28A32", ioc(seg(f, 32, 40))); fade("url", f, 36, 50); fade("geo", f, 40, 54); },
+  },
+  // 3. Kinetic statements. Headline rises 32 px over 8–12 f; rule draws 6 f later (opening only); supporting line at +8 f.
+  opening: {
+    html: () => `${bg()}
+      <div class="a g" id="lk" style="left:160px;top:260px;display:flex;align-items:center;gap:44px">${MARK(140)}<span class="wordmark" style="font-size:160px;line-height:1">Evens</span></div>
+      <div class="m" style="top:500px"><div class="display g" id="hl" style="font-size:160px">Real sports markets.<br>One board.</div><div class="rule g" id="rule" style="margin-top:44px"></div></div>`,
+    render: (f) => { rise("lk", f, 0, 12, 24); rise("hl", f, 6, 18); draw("rule", f, 24, 30); },
+  },
+  one_game: { html: () => `${bg()}<div class="a" style="inset:0;display:flex;align-items:center;justify-content:center"><div class="display g" id="hl" style="font-size:420px">One game.</div></div>`, render: (f) => rise("hl", f, 0, 10, 40) },
+  // Equals split, 48 f: right panel slides from +960, TWO from the left, SIDES. with the panel; 14 f outQuint with a 2-frame settle; the orange mark scales 0→1 at the seam f14–22.
+  two_sides: {
+    html: () => `${bg()}
+      <div class="a g" id="panel" style="left:960px;top:0;width:960px;height:1080px;background:var(--el);opacity:.45"></div>
+      <div class="a g" id="mk" style="left:898px;top:436px;transform-origin:62px 60px">${MARK(124, "#F28A32")}</div>
+      <div class="display a g" id="two" style="right:1080px;top:390px;font-size:300px">Two</div>
+      <div class="display a g" id="sides" style="left:1140px;top:390px;font-size:300px">Sides.</div>`,
+    render: (f) => {
+      const u = oq(seg(f, 0, 14)); const settle = f > 14 && f < 18 ? -10 * Math.sin(Math.PI * seg(f, 14, 18)) : 0;
+      const dx = 960 * (1 - u) + settle;
+      $("panel").style.transform = `translateX(${dx}px)`; $("sides").style.transform = `translateX(${dx}px)`; $("two").style.transform = `translateX(${-dx}px)`;
+      const s = oq(seg(f, 14, 22)); $("mk").style.transform = `scale(${s})`;
+    },
+  },
+  on_chain: {
+    html: () => `${bg()}<div class="m" style="top:300px"><div class="display g" id="hl" style="font-size:300px">On-chain.</div><div class="sub g" id="sub" style="margin-top:48px;max-width:1300px">Your position. Your wallet.<br>Verifiable on Solscan.</div></div>`,
+    render: (f) => { rise("hl", f, 0, 10); rise("sub", f, 8, 18, 24); },
+  },
+  back_your_pick: {
+    html: () => `${bg()}<div class="display a g" id="hl" style="left:160px;top:150px;font-size:300px">Back<br>your pick.</div><div class="sub a g" id="sub" style="left:160px;bottom:150px;max-width:1300px">A real position on Jupiter's market,<br>from your own wallet.</div>`,
+    render: (f) => { rise("hl", f, 0, 10); rise("sub", f, 8, 18, 24); },
+  },
+  fade_your_mate: {
+    html: () => `${bg()}<div class="display a g" id="hl" style="right:160px;top:150px;font-size:300px;text-align:right"><span class="or">Fade</span><br>your mate.</div><div class="sub a g" id="sub" style="right:160px;bottom:150px;max-width:1300px;text-align:right">Open their receipt.<br>Take the other side of the same game.</div>`,
+    render: (f) => { rise("hl", f, 0, 10); rise("sub", f, 8, 18, 24); },
+  },
+  same_game: {
+    html: () => `${bg()}<div class="m" style="top:50%;transform:translateY(-50%)">
+      <div class="display g" id="h1" style="font-size:280px">Same game.</div>
+      <div style="display:flex;align-items:center;gap:44px;margin-top:16px"><div class="g" id="mk" style="transform-origin:65px 62px">${MARK(130, "#F28A32")}</div><div class="display g" id="h2" style="font-size:280px">Opposite sides.</div></div>
+      <div class="sub g" id="sub" style="margin-top:56px">Two wallets. Two positions. Both on-chain.</div></div>`,
+    render: (f) => { rise("h1", f, 0, 10); $("mk").style.transform = `scale(${oq(seg(f, 8, 16))})`; rise("h2", f, 10, 20); rise("sub", f, 22, 32, 24); },
+  },
+  // 4. Built this week, 240 f: headline, sentence, then the six proof points in order.
+  built: {
+    html: () => `${bg()}
+      <div class="a" style="left:160px;top:150px;width:640px">
+        <div class="display g" id="hl" style="font-size:190px">Built<br>this week.</div>
+        <div class="sub g" id="sub" style="margin-top:44px;font-size:36px">Game Day was a board and a buy button.<br>Everything below landed between<br>1 and 8 December, on mainnet.</div></div>
+      <div class="a" style="left:900px;top:170px;width:880px">
+        ${["Chaos: one game per card, swipe to back", "Combo slips settled in one signature", "18 leagues across six sports, with favourites", "SOL to USDC top-up through Jupiter Swap", "Receipts, back or fade links, head to head", "The Evens brand"].map((t, i) => `<div class="g" id="it${i}" style="display:flex;align-items:flex-start;gap:22px;margin-bottom:36px"><div style="margin-top:14px;flex:none">${MARK(28, "#F28A32")}</div><div class="sub" style="font-size:44px;line-height:1.2">${t}</div></div>`).join("")}
+      </div>
+      <div class="micro a g" id="micro" style="left:160px;bottom:90px">Live at playevens.vercel.app</div>`,
+    render: (f) => { rise("hl", f, 0, 10); rise("sub", f, 10, 20, 24); for (let i = 0; i < 6; i++) rise(`it${i}`, f, 24 + i * 12, 34 + i * 12, 24); fade("micro", f, 100, 112); },
+  },
+  // 5. Chapter transition, 24 f, alpha. The two equals bars sweep in from opposite edges (f0–10), hold (f10–14), widen to a full cover (f14–18), then part vertically to reveal the next shot (f18–24). Cut underneath at f16.
+  chapter: {
+    html: () => `<div class="a g" id="t" style="left:0;top:0;width:1920px;height:540px;background:var(--or);transform-origin:center bottom"></div>
+      <div class="a g" id="b" style="left:0;top:540px;width:1920px;height:540px;background:var(--or);transform-origin:center top"></div>`,
+    render: (f) => {
+      const u = oq(seg(f, 0, 10)), x = 2000 * (1 - u);
+      const grow = seg(f, 14, 18), part = oq(seg(f, 18, 24));
+      // bars are 140 px tall (the equals), centred in each half, until they grow to the halves
+      const h = lerp(140, 540, ioc(grow)), gap = lerp(60, 0, ioc(grow));
+      const top = $("t"), bot = $("b");
+      top.style.height = `${h}px`; top.style.top = `${540 - gap / 2 - h}px`; bot.style.height = `${h}px`; bot.style.top = `${540 + gap / 2}px`;
+      const skew = lerp(-18, 0, ioc(grow));
+      top.style.transform = `translate(${-x - 1100 * part}px,0) skewX(${skew}deg)`; bot.style.transform = `translate(${x + 1100 * part}px,0) skewX(${skew}deg)`;
+    },
+  },
+  // 6. Proof callout, 150 f, alpha. A 3 px orange frame draws around rect 1 over 10 f, holds, moves to rect 2 at f75. Rects from ?r1=x,y,w,h&r2=…
+  proof: {
+    html: () => `<svg class="a" style="left:0;top:0" width="1920" height="1080"><rect id="fr" x="0" y="0" width="10" height="10" rx="4" fill="none" stroke="#F28A32" stroke-width="3"/></svg>`,
+    render: (f) => {
+      const r1 = Q.r1.split(",").map(Number), r2 = (Q.r2 || Q.r1).split(",").map(Number);
+      const u = ioc(seg(f, 75, 87)); const r = r1.map((v, i) => lerp(v, r2[i], u));
+      const e = $("fr"); e.setAttribute("x", r[0]); e.setAttribute("y", r[1]); e.setAttribute("width", r[2]); e.setAttribute("height", r[3]);
+      const per = 2 * (r[2] + r[3]); e.setAttribute("stroke-dasharray", per); e.setAttribute("stroke-dashoffset", per * (1 - oq(seg(f, 0, 10))));
+    },
+  },
+  // 7. Lower third, 90 f, alpha. Bar grows (6 f), panel wipes right (10 f), text rises; exit mirrored from f70. ?text=
+  lower_third: {
+    html: () => `<div class="a" style="left:160px;top:880px;display:flex;align-items:stretch;height:96px">
+        <div class="g" id="bar" style="width:8px;background:var(--or);transform-origin:center bottom"></div>
+        <div class="g" id="panel" style="padding:20px 32px;background:rgba(37,49,66,.85)"><div class="sub g" id="txt" style="font-size:40px;color:var(--fg);white-space:nowrap">${Q.text || ""}</div></div></div>`,
+    render: (f) => {
+      const inB = oq(seg(f, 0, 6)), inP = oq(seg(f, 6, 16)), inT = oq(seg(f, 10, 20));
+      const outT = oq(seg(f, 70, 78)), outP = oq(seg(f, 74, 84)), outB = oq(seg(f, 84, 90));
+      $("bar").style.transform = `scaleY(${inB * (1 - outB)})`;
+      const p = inP * (1 - outP); $("panel").style.clipPath = `inset(0 ${100 - p * 100}% 0 0)`;
+      const t = inT * (1 - outT); $("txt").style.opacity = t; $("txt").style.transform = `translateY(${16 * (1 - t)}px)`;
+    },
+  },
+};
+const comp = COMPS[Q.comp];
+document.getElementById("stage").innerHTML = comp ? comp.html() : "no comp";
+window.render = (t) => { if (comp) comp.render(Math.round(t * FPS)); };
+window.ready = document.fonts.ready.then(() => window.render(0));
+</script>
+</body>
+</html>

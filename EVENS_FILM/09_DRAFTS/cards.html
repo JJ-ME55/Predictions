@@ -60,9 +60,9 @@ const CARDS = {
   // 7 the split: the mark is the divider
   two_sides: () => `${bg()}
     <div style="position:absolute;left:960px;top:0;width:960px;height:1080px;background:var(--el);opacity:.45"></div>
-    <div style="position:absolute;left:898px;top:430px">${MARK(124, "#F28A32")}</div>
-    <div class="display" style="position:absolute;right:1030px;top:390px;font-size:300px">Two</div>
-    <div class="display" style="position:absolute;left:1090px;top:390px;font-size:300px">Sides.</div>`,
+    <div style="position:absolute;left:898px;top:436px">${MARK(124, "#F28A32")}</div>
+    <div class="display" style="position:absolute;right:1080px;top:390px;font-size:300px">Two</div>
+    <div class="display" style="position:absolute;left:1140px;top:390px;font-size:300px">Sides.</div>`,
   // 8 headline and sentence work together, no decoration
   on_chain: () => `${bg()}<div class="m" style="top:300px"><div class="display" style="font-size:300px">On-chain.</div>
     <div class="sub" style="margin-top:48px;max-width:1300px">Your position. Your wallet.<br>Verifiable on Solscan.</div></div>`,
@@ -79,11 +79,11 @@ const CARDS = {
       <div class="sub" style="margin-top:56px">Two wallets. Two positions. Both on-chain.</div></div>`,
   // 12 editorial: headline and a sentence on the left, the list on the right
   built: () => `${bg()}
-    <div style="position:absolute;left:160px;top:150px;width:720px">
+    <div style="position:absolute;left:160px;top:150px;width:640px">
       <div class="display" style="font-size:190px">Built<br>this week.</div>
-      <div class="sub" style="margin-top:48px;font-size:40px">Game Day was a board and a buy button.<br>Everything below landed between<br>1 and 8 December, on mainnet.</div></div>
-    <div style="position:absolute;left:1000px;top:170px;width:780px">
-      ${["Chaos: one game per card, swipe to back", "Combo slips settled in one signature", "18 leagues across six sports, with favourites", "SOL to USDC top-up through Jupiter Swap", "Receipts, back or fade links, head to head", "The Evens brand"].map((t) => `<div style="display:flex;align-items:flex-start;gap:22px;margin-bottom:34px"><div style="margin-top:14px;flex:none">${MARK(26, "#F28A32")}</div><div class="sub" style="font-size:40px;line-height:1.2">${t}</div></div>`).join("")}
+      <div class="sub" style="margin-top:44px;font-size:36px">Game Day was a board and a buy button.<br>Everything below landed between<br>1 and 8 December, on mainnet.</div></div>
+    <div style="position:absolute;left:900px;top:170px;width:880px">
+      ${["Chaos: one game per card, swipe to back", "Combo slips settled in one signature", "18 leagues across six sports, with favourites", "SOL to USDC top-up through Jupiter Swap", "Receipts, back or fade links, head to head", "The Evens brand"].map((t) => `<div style="display:flex;align-items:flex-start;gap:22px;margin-bottom:36px"><div style="margin-top:14px;flex:none">${MARK(28, "#F28A32")}</div><div class="sub" style="font-size:44px;line-height:1.2">${t}</div></div>`).join("")}
     </div>
     <div class="micro" style="position:absolute;left:160px;bottom:90px">Live at playevens.vercel.app</div>`,
   // 13 closing
