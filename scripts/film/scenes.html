@@ -165,7 +165,7 @@ const SCENES = {
   side() {
     const ph = (x, img, label, tone) => `<div style="position:absolute;left:${x}px;top:${GEO.phone.y}px;width:${GEO.phone.w}px;height:${GEO.phone.h}px" class="phone"><div class="screen"><img src="${img}"></div>
       <div class="num" style="position:absolute;left:0;right:0;top:-54px;text-align:center;font-size:22px;letter-spacing:.25em;color:${tone}">${label}</div></div>`;
-    stage.innerHTML = `<div class="bg"></div><div id="a" style="position:absolute;inset:0;opacity:0">${ph(300, Q.a, "WALLET A · BACKED", "var(--live)")}</div><div id="b" style="position:absolute;inset:0;opacity:0">${ph(1162, Q.b, "WALLET B · FADED", "var(--fg)")}</div>
+    stage.innerHTML = `<div class="bg"></div><div id="a" style="position:absolute;inset:0;opacity:0">${ph(300, Q.a, Q.la ?? "WALLET A · BACKED", "var(--live)")}</div><div id="b" style="position:absolute;inset:0;opacity:0">${ph(1162, Q.b, Q.lb ?? "WALLET B · FADED", "var(--fg)")}</div>
       <div id="mid" class="center" style="opacity:0"><div class="num" style="font-size:20px;letter-spacing:.3em;color:var(--live)">LIVE</div><div class="display" style="font-size:150px;margin-top:10px">${Q.score ?? "0-0"}</div><div class="num" style="font-size:24px;color:var(--dim)">${Q.clock ?? ""}</div><div id="cap" style="position:absolute;left:762px;width:400px;top:900px;text-align:center;font-size:30px;line-height:1.3;opacity:0">${Q.cap ?? ""}</div></div>`;
     return (t) => { a.style.opacity = out(seg(t, 0, 0.5)); b.style.opacity = out(seg(t, 0.3, 0.8)); mid.style.opacity = out(seg(t, 0.9, 1.4)); cap.style.opacity = out(seg(t, 1.6, 2.1)); };
   },

@@ -64,6 +64,14 @@ def web(name, src, start=0.0, length=None, cap=""):
     return out
 
 
+def still(name, png, length, cap=""):
+    """A 1600×900 page capture held inside the browser chrome."""
+    out = os.path.join(COMP, f"{name}.mp4")
+    vf = f"[1:v]scale=1600:900:flags=lanczos,crop=1600:860:0:0,setsar=1[v];[0:v][v]overlay=160:132[a];[a][2:v]overlay=0:0,format=yuv420p{caption(cap, size=32, y=H - 58)}"
+    run(["-loop", "1", "-i", os.path.join(PNG, "bg.png"), "-loop", "1", "-i", png, "-i", os.path.join(PNG, "webframe.png"), "-filter_complex", vf, "-t", str(length), *ENC, out])
+    return out
+
+
 def scene(name, cap="", start=0.6):
     """A rendered scene, optionally captioned."""
     src = os.path.join(SEG, f"{name}.mp4")
@@ -86,15 +94,26 @@ cut = [
     (phone("combo", os.path.join(SRC, "phone-combo.webm"), start=4.5),
      [("swipe", 0.2, 0.8), ("tick", 0.6, 1.0), ("swipe", 1.9, 0.8), ("tick", 2.3, 1.0), ("swipe", 3.6, 0.8), ("tick", 4.0, 1.0)]),
     (scene("card-sign"), [("hit", 0.0, 1.0)]),
-    (scene("slot-take1", cap="A real order on mainnet. Your wallet signs it."), [("hit", 15.0, 1.0)]),
-    (scene("slot-solscan1"), [("hit", 0.0, 0.7)]),
+    # Take 1, Wallet B backs Arsenal: $5, quote, Backpack signs, Sent, FILLED in 8.4s.
+    (phone("take1a", os.path.join(SRC, "take1.mp4"), start=0.0, length=12.4, cap="A real order on mainnet, signed in your own wallet."),
+     [("tap", 2.0, 1.0), ("tap", 3.4, 1.0), ("whoosh", 4.2, 0.6), ("hit", 6.3, 1.0)]),
+    (still("solscan1", os.path.join(SRC, "shot-solscan-b.png"), 4.5, cap="The position on Solscan. Owner: Jupiter Prediction Market. Funded by Wallet B."),
+     [("hit", 0.0, 0.7)]),
     (scene("pull"), [("pull", 0.15, 1.0)]),
-    (scene("slot-x", cap="Send someone your pick. They can back it or take the other side."), [("ping", 1.0, 1.0)]),
+    # Take 1, the share: share sheet, WhatsApp, the challenge text with the receipt link.
+    (phone("take1b", os.path.join(SRC, "take1.mp4"), start=12.4, cap="Send the receipt to a mate. They can back it or take the other side."),
+     [("tap", 0.4, 1.0), ("ping", 3.2, 1.0)]),
     (scene("card-fade"), [("hit", 0.0, 1.0)]),
-    (phone("share", os.path.join(SRC, "phone-share.webm"), start=0.3), [("tap", 2.2, 1.0)]),
-    (scene("slot-take2"), [("hit", 16.0, 1.0)]),
-    (scene("slot-solscan2"), [("hit", 0.0, 0.7)]),
+    # Take 2, Wallet A opens the link: receipt, Fade, head to head with B, signs, FILLED, the head-to-head page.
+    (phone("take2a", os.path.join(SRC, "take2.mp4"), start=0.0, length=7.8, cap="The receipt is checked against the chain. Fade takes the other side."),
+     [("tap", 1.6, 1.0), ("tick", 3.0, 1.0), ("tap", 7.0, 1.0)]),
+    (phone("take2b", os.path.join(SRC, "take2.mp4"), start=7.8, cap="Opposite side, same game, their own wallet."),
+     [("tap", 1.0, 1.0), ("tap", 3.4, 1.0), ("tap", 5.4, 1.0), ("whoosh", 6.4, 0.6), ("hit", 10.2, 1.0), ("tap", 14.2, 1.0)]),
+    (still("solscan2", os.path.join(SRC, "shot-solscan-a.png"), 4.5, cap="Wallet A's position. Same program, the other outcome."),
+     [("hit", 0.0, 0.7)]),
     (scene("side"), [("tick", 0.3, 1.0), ("tick", 0.6, 1.0)]),
+    (still("vs", os.path.join(SRC, "shot-web-vs.png"), 6.0, cap="Head to head: both positions, one page, live score. Share it as a card."),
+     [("hit", 0.2, 0.8)]),
     (scene("build"), [("tick", 0.4, 1.0), ("tick", 2.2, 1.0), ("tick", 5.0, 1.0)]),
     (scene("end"), [("hit", 0.0, 1.0)]),
 ]
