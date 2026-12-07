@@ -2,7 +2,7 @@
 # unchanged product footage. Changes from v4: chapter cuts are 10-frame wipes (xfade) led by two thin equals bars, the
 # phone sits 5 % and the desktop plate 7.5 % larger, wallet captions name the signing address, BUILT THIS WEEK holds 8 s,
 # the audio is stereo 48 kHz with optional music bed and voiceover.
-#   python -I scripts/film/assemble_v5.py [--out EVENS_FILM/07_REVIEW/v05_review.mp4] [--music file] [--vo file] [--music-gain 0.5]
+#   python -I scripts/film/assemble_v5.py [--out EVENS_FILM/07_REVIEW/v05_review.mp4] [--music file] [--vo file | --vo-dir dir] [--music-gain 0.5]
 # Shot plan: EVENS_FILM/00_BRIEF/02_SHOT_PLAN.md. Comps: scripts/film/motion.html, rendered by motion.mjs into
 # EVENS_FILM/03_CAVALRY/renders/png_sequences/<comp>/ (the Cavalry plan, rendered by Playwright while Cavalry is signed out).
 # Geometry matches scenes.html (v5): phone screen 449×970 at (736,55); browser view 1720×925 at (100,96).
@@ -220,6 +220,26 @@ arg = lambda flag, default=None: sys.argv[sys.argv.index(flag) + 1] if flag in s
 music, vo, mgain = arg("--music"), arg("--vo"), float(arg("--music-gain", "0.5"))
 final, extra = "[sfx]", []
 by = {os.path.basename(p).split(".")[0]: (o, l) for (p, _, _), o, l in zip(cut, offsets, lengths)}
+# Voiceover in chunks (--vo-dir, default EVENS_FILM/01_SOURCE/voiceover): one file per line, named 01-*.m4a … 06-*.m4a (any
+# audio extension), each placed at its cue after its leading silence is trimmed. --vo <file> is a single pre-timed track.
+VO_CUES = {"01": 4.0, "02": 21.0, "03": 40.0, "04": 59.0, "05": 93.0, "06": 116.0}
+vo_dir = arg("--vo-dir", os.path.join("EVENS_FILM", "01_SOURCE", "voiceover"))
+chunks = []
+if not vo and os.path.isdir(vo_dir):
+    for f in sorted(os.listdir(vo_dir)):
+        n = f[:2]
+        if n in VO_CUES and f.lower().endswith((".m4a", ".wav", ".mp3", ".aac", ".flac", ".ogg", ".caf", ".mp4", ".mov")):
+            chunks.append((VO_CUES[n], os.path.join(vo_dir, f)))
+if chunks:
+    parts = []
+    for at, f in chunks:
+        inputs += ["-i", f]
+        ms = int(at * 1000)
+        extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.15,asetpts=PTS-STARTPTS,adelay={ms}|{ms}[vc{i}]")
+        parts.append(f"[vc{i}]")
+        i += 1
+    extra.append(f"{''.join(parts)}amix=inputs={len(parts)}:normalize=0:dropout_transition=0,aresample=48000:first_pts=0,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vochunks]")
+    vo = "[vochunks]"
 if music:
     inputs += ["-i", music]
     dips = [by[n] for n in ("tx1", "tx2", "built") if n in by]
@@ -227,21 +247,28 @@ if music:
     chain_m = f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{total:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={total:.3f},volume='{mgain}*({env})':eval=frame,afade=t=in:d=0.5,afade=t=out:st={total - 3:.3f}:d=3[mus]"
     i += 1
     if vo:
-        inputs += ["-i", vo]
-        extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vo];[vo]asplit[vo1][vo2]")
+        if vo.startswith("["):
+            extra.append(f"{vo}asplit[vo1][vo2]")
+        else:
+            inputs += ["-i", vo]
+            extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vo];[vo]asplit[vo1][vo2]")
+            i += 1
         chain_m += f";[mus][vo1]sidechaincompress=threshold=0.02:ratio=8:attack=30:release=500:makeup=1[musd]"
         extra.append(chain_m)
-        extra.append(f"[sfx][musd][vo2]amix=inputs=3:normalize=0:dropout_transition=0,alimiter=limit=0.95[final]")
-        i += 1
+        extra.append(f"[sfx][musd][vo2]amix=inputs=3:normalize=0:dropout_transition=0,alimiter=limit=0.89[final]")
     else:
         extra.append(chain_m)
-        extra.append(f"[sfx][mus]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.95[final]")
+        extra.append(f"[sfx][mus]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.89[final]")
     final = "[final]"
 elif vo:
-    inputs += ["-i", vo]
-    extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vo];[sfx][vo]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.95[final]")
+    if vo.startswith("["):
+        extra.append(f"{vo}anull[vo]")
+    else:
+        inputs += ["-i", vo]
+        extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vo]")
+        i += 1
+    extra.append(f"[sfx][vo]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.89[final]")
     final = "[final]"
-    i += 1
 extra.append(f"{final}aformat=sample_rates=48000:channel_layouts=stereo[mix]")
 out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else os.path.join("EVENS_FILM", "07_REVIEW", "v05_review.mp4")
 os.makedirs(os.path.dirname(out), exist_ok=True)
