@@ -91,6 +91,17 @@ that holds it and the fill signature the browser got back from `/execute`. The s
 - `getTransaction` on an RPC returns the signature as confirmed, with no error, and with that
   wallet among the signers.
 
+Two real receipts from the film, Tottenham v Arsenal on 6 December 2026 (event `POLY-1473808`):
+
+- Wallet `C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS` backed Arsenal, $5, one signature:
+  [`C7CeBpgRTcmYGHWvimBjDB1M2kReFiCnYJTzDtKaExQimCsLUut1vsJ7WgqSyYa5MxRGrfyfzju3hjvJ9ksQEvV`](https://solscan.io/tx/C7CeBpgRTcmYGHWvimBjDB1M2kReFiCnYJTzDtKaExQimCsLUut1vsJ7WgqSyYa5MxRGrfyfzju3hjvJ9ksQEvV),
+  position account `CqArc8erzHhBcg5yCgYWS4cNLkZbwvQuZyqky8G6RrW2`.
+- Wallet `6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG` opened the shared link and took the other side,
+  USDC swap and position in one signature:
+  [`5cnTSFWoDq55ysjamVpoh8PgB3mUWqspeckSKTZYNd6kPiGHmnThMEUH3QntJ7AMMjT2Gvi2cQFwr7gTZkeKYMiQ`](https://solscan.io/tx/5cnTSFWoDq55ysjamVpoh8PgB3mUWqspeckSKTZYNd6kPiGHmnThMEUH3QntJ7AMMjT2Gvi2cQFwr7gTZkeKYMiQ),
+  position account `FJstT2ZpgiFyKd6bff1VDeLrHb2s9jJLjPYxFrd27hY7`.
+- Head to head: [/vs/POLY-1473808?a=C7Po…&b=6Kjn…](https://playevens.vercel.app/vs/POLY-1473808?a=C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS&b=6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG).
+
 A signature alone never produces the badge. Pending, failed, other-signer and unavailable
 states are each named on the page. If the transaction cannot be read, the page still links the
 position account on Solscan, which is Jupiter's PDA for it.
