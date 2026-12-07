@@ -210,7 +210,7 @@ for (path, events, _), off in zip(cut, offsets):
         labels.append(f"[s{i}]")
         i += 1
 inputs += ["-i", os.path.join(SFX, "click120.wav")]
-afilters.append(f"[{i}:a]volume=0.35,atrim=0:{total:.3f}[s{i}]")
+afilters.append(f"[{i}:a]volume={0 if '--music' in sys.argv else 0.35},atrim=0:{total:.3f}[s{i}]")   # the click track stood in for music; silent once a real bed is given
 labels.append(f"[s{i}]")
 i += 1
 mix = f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:dropout_transition=0,alimiter=limit=0.95,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[sfx]"
@@ -222,7 +222,8 @@ final, extra = "[sfx]", []
 by = {os.path.basename(p).split(".")[0]: (o, l) for (p, _, _), o, l in zip(cut, offsets, lengths)}
 # Voiceover in chunks (--vo-dir, default EVENS_FILM/01_SOURCE/voiceover): one file per line, named 01-*.m4a … 06-*.m4a (any
 # audio extension), each placed at its cue after its leading silence is trimmed. --vo <file> is a single pre-timed track.
-VO_CUES = {"01": 4.0, "02": 21.0, "03": 40.0, "04": 59.0, "05": 93.0, "06": 116.0}
+VO_CUES = {"01": 4.0, "02": 21.0, "03": 40.0, "04": 59.0, "05": 104.5, "06": 116.0}   # 05 sits on the two-phone scene, just before the head-to-head wipe
+volvl = arg("--vo-lufs", "-15")   # each line is normalised to this loudness (the phone recordings sit near -27 LUFS)
 vo_dir = arg("--vo-dir", os.path.join("EVENS_FILM", "01_SOURCE", "voiceover"))
 chunks = []
 if not vo and os.path.isdir(vo_dir):
@@ -235,7 +236,7 @@ if chunks:
     for at, f in chunks:
         inputs += ["-i", f]
         ms = int(at * 1000)
-        extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.15,asetpts=PTS-STARTPTS,adelay={ms}|{ms}[vc{i}]")
+        extra.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.15,asetpts=PTS-STARTPTS,loudnorm=I={volvl}:TP=-2:LRA=9,aresample=48000,adelay={ms}|{ms}[vc{i}]")
         parts.append(f"[vc{i}]")
         i += 1
     extra.append(f"{''.join(parts)}amix=inputs={len(parts)}:normalize=0:dropout_transition=0,aresample=48000:first_pts=0,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vochunks]")
