@@ -144,32 +144,34 @@ rise(text("Two wallets. Two positions. Both on-chain.", 52, SG, FG, 160, 946), 2
 finish("same_game", 90, false);
 '''),
     # Built this week: headline, sentence, six proof points in order, micro line.
-    "built": (210, False, r'''
-setup(210, false);
+    "built": (240, False, r'''
+setup(240, false);
 rise([text("BUILT", 190, BS, FG, 160, 298), text("THIS", 190, BS, FG, 160, 461), text("WEEK.", 190, BS, FG, 160, 624)], 0, 10, 32);
 rise(["Game Day was a board and a buy button.", "Everything below landed between", "1 and 8 December, on mainnet."].map((l, i) => text(l, 36, SG, FG, 160, 718 + i * 44)), 10, 20, 24, 86);
 const items = ["Chaos: one game per card, swipe to back", "Combo slips settled in one signature", "18 leagues across six sports, with favourites", "SOL to USDC top-up through Jupiter Swap", "Receipts, back or fade links, head to head", "The Evens brand"];
 items.forEach((t, i) => { const top = 170 + i * 89; const m = mark("item-mark-" + i, 28, 900, top + 14, OR); const tx = text(t, 44, SG, FG, 950, top + 42, 0, "item-" + i);
     rise(m, 24 + i * 12, 34 + i * 12, 24, 100); rise(tx, 24 + i * 12, 34 + i * 12, 24, 86); });
 const micro = text("LIVE AT PLAYEVENS.VERCEL.APP", 22, PM, DIM, 160, 985); api.set(micro, { letterSpacing: 22 * 0.18 }); fadeIn(micro, 100, 112);
-finish("built", 210, false);
+finish("built", 240, false);
 '''),
-    # Chapter transition (alpha): the two bars sweep in f0-10, hold, grow to a full cover f14-18, part f18-24. The cut sits at f18.
-    "chapter": (24, True, r'''
+    # Chapter transition (alpha): two thin equals bars ride the leading edge of a 10-frame wipe (xfade wipeleft in the
+    # edit, the new shot revealed from the right). Tip at x=1920 on f0, x=0 on f10, off the left edge by f20. Comp f0 = wipe start.
+    "chapter": (24, True, r""" 
 setup(24, true);
-const top = rect("bar-top", 1920, 140, 0, 0, OR), bot = rect("bar-bottom", 1920, 140, 0, 0, OR);
+const H = 42, GAP = 28, SK = -Math.tan(18 * Math.PI / 180), SPEED = 192;
+const top = rect("bar-top", 1920, H, 0, 0, OR), bot = rect("bar-bottom", 1920, H, 0, 0, OR);
+api.set(top, { "skew.x": SK, "position.y": Y(540 - GAP / 2 - H / 2) }); api.set(bot, { "skew.x": SK, "position.y": Y(540 + GAP / 2 + H / 2) });
 for (let f = 0; f <= 24; f++) {
-    const u = outQuint(seg(f, 0, 10)), x = 2000 * (1 - u), g = ioc(seg(f, 14, 18)), part = outQuint(seg(f, 18, 24));
-    const h = lerp(140, 540, g), gap = lerp(60, 0, g), skew = lerp(-Math.tan(18 * Math.PI / 180), 0, g);   // Cavalry skew is a shear factor (tan); skew.x shears x by y
-    api.keyframe(top, f, { "generator.dimensions.y": h, "position.y": Y(540 - gap / 2 - h / 2), "position.x": -x - 1100 * part, "skew.x": skew });
-    api.keyframe(bot, f, { "generator.dimensions.y": h, "position.y": Y(540 + gap / 2 + h / 2), "position.x": x + 1100 * part, "skew.x": skew });
+    const tip = 1920 - SPEED * f;   // left tip of the top bar = the wipe edge; the bottom bar leads by 36 px like the mark
+    api.keyframe(top, f, { "position.x": X(tip + 960) }); api.keyframe(bot, f, { "position.x": X(tip - 36 + 960) });
 }
 finish("chapter", 24, true);
-'''),
+"""),
     # Proof callouts (alpha): a 3 px orange frame draws around row 1 over 10 f, holds, moves to row 2 f75-87. Rects in HTML px.
     "proof_b": (150, True, r'''
 setup(150, true);
-const r1 = [585, 454, 720, 42], r2 = [585, 580, 400, 60];
+const M = r => [100 + (r[0] - 160) * 1.075, 96 + (r[1] - 132) * 1.075, r[2] * 1.075, r[3] * 1.075];   // v4 plate px -> v5 plate (1720x925 at 100,96)
+const r1 = M([585, 454, 720, 42]), r2 = M([585, 580, 400, 60]);
 const fr = rectTL("proof-frame", r1[0], r1[1], r1[2], r1[3], OR);
 api.set(fr, { "material.alpha": 0, "generator.cornerRadius": 4 }); api.connect(api.create("strokeMaterial", "proof-stroke"), "id", fr, "stroke"); api.set(fr, { "stroke.width": 3, "stroke.strokeColor": OR, "stroke.trim": true, "stroke.trimEnd": 0 });
 for (let f = 0; f <= 11; f++) api.keyframe(fr, f, { "stroke.trimEnd": 100 * outQuint(seg(f, 0, 10)) });
@@ -178,7 +180,8 @@ finish("proof_b", 150, true);
 '''),
     "proof_a": (150, True, r'''
 setup(150, true);
-const r1 = [585, 580, 400, 60], r2 = [605, 832, 350, 32];
+const M = r => [100 + (r[0] - 160) * 1.075, 96 + (r[1] - 132) * 1.075, r[2] * 1.075, r[3] * 1.075];
+const r1 = M([585, 580, 400, 60]), r2 = M([605, 832, 350, 32]);
 const fr = rectTL("proof-frame", r1[0], r1[1], r1[2], r1[3], OR);
 api.set(fr, { "material.alpha": 0, "generator.cornerRadius": 4 }); api.connect(api.create("strokeMaterial", "proof-stroke"), "id", fr, "stroke"); api.set(fr, { "stroke.width": 3, "stroke.strokeColor": OR, "stroke.trim": true, "stroke.trimEnd": 0 });
 for (let f = 0; f <= 11; f++) api.keyframe(fr, f, { "stroke.trimEnd": 100 * outQuint(seg(f, 0, 10)) });

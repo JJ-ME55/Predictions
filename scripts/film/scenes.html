@@ -40,10 +40,10 @@
 <script>
 const GEO = {
   W: 1920, H: 1080,
-  // Phone: screen 426×922 at (747,79); bezel 16 → frame 458×954 at (731,63).
-  phone: { x: 731, y: 63, w: 458, h: 954 },
-  // Browser: 1600×904 at (160,88); bar 44 → view 1600×860.
-  browser: { x: 160, y: 88, w: 1600, h: 904 },
+  // v5 (finishing pass, +5 % phone, +7.5 % browser). Phone: screen 449×970 at (736,55); bezel 16 → frame 481×1002 at (720,39).
+  phone: { x: 720, y: 39, w: 481, h: 1002 },
+  // Browser: 1720×969 at (100,52); bar 44 → view 1720×925 at (100,96).
+  browser: { x: 100, y: 52, w: 1720, h: 969 },
 };
 const Q = Object.fromEntries(new URLSearchParams(location.search));
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -164,7 +164,7 @@ const SCENES = {
   /** 5s: two phones, same game, opposite sides. ?a=…png&b=…png&score=2-1 */
   side() {
     const ph = (x, img, label, tone) => `<div style="position:absolute;left:${x}px;top:${GEO.phone.y}px;width:${GEO.phone.w}px;height:${GEO.phone.h}px" class="phone"><div class="screen"><img src="${img}"></div>
-      <div class="num" style="position:absolute;left:0;right:0;top:-54px;text-align:center;font-size:22px;letter-spacing:.25em;color:${tone}">${label}</div></div>`;
+      <div class="num" style="position:absolute;left:0;right:0;top:-34px;text-align:center;font-size:20px;letter-spacing:.25em;color:${tone}">${label}</div></div>`;
     stage.innerHTML = `<div class="bg"></div><div id="a" style="position:absolute;inset:0;opacity:0">${ph(300, Q.a, Q.la ?? "WALLET A · BACKED", "var(--live)")}</div><div id="b" style="position:absolute;inset:0;opacity:0">${ph(1162, Q.b, Q.lb ?? "WALLET B · FADED", "var(--fg)")}</div>
       <div id="mid" class="center" style="opacity:0"><div class="num" style="font-size:20px;letter-spacing:.3em;color:var(--live)">LIVE</div><div class="display" style="font-size:150px;margin-top:10px">${Q.score ?? "0-0"}</div><div class="num" style="font-size:24px;color:var(--dim)">${Q.clock ?? ""}</div><div id="cap" style="position:absolute;left:762px;width:400px;top:900px;text-align:center;font-size:30px;line-height:1.3;opacity:0">${Q.cap ?? ""}</div></div>`;
     return (t) => { a.style.opacity = out(seg(t, 0, 0.5)); b.style.opacity = out(seg(t, 0.3, 0.8)); mid.style.opacity = out(seg(t, 0.9, 1.4)); cap.style.opacity = out(seg(t, 1.6, 2.1)); };
