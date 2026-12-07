@@ -2,7 +2,7 @@
 # unchanged product footage. Changes from v4: chapter cuts are 10-frame wipes (xfade) led by two thin equals bars, the
 # phone sits 5 % and the desktop plate 7.5 % larger, wallet captions name the signing address, BUILT THIS WEEK holds 8 s,
 # the audio is stereo 48 kHz with optional music bed and voiceover.
-#   python -I scripts/film/assemble_v5.py [--out EVENS_FILM/07_REVIEW/v05_review.mp4] [--music file] [--vo file | --vo-dir dir] [--music-gain 0.5]
+#   python -I scripts/film/assemble_v5.py [--out EVENS_FILM/07_REVIEW/v05_review.mp4] [--music file --music-start s --music-gain g] [--vo file | --vo-dir dir --vo-lufs -15]
 # Shot plan: EVENS_FILM/00_BRIEF/02_SHOT_PLAN.md. Comps: scripts/film/motion.html, rendered by motion.mjs into
 # EVENS_FILM/03_CAVALRY/renders/png_sequences/<comp>/ (the Cavalry plan, rendered by Playwright while Cavalry is signed out).
 # Geometry matches scenes.html (v5): phone screen 449×970 at (736,55); browser view 1720×925 at (100,96).
@@ -241,11 +241,12 @@ if chunks:
         i += 1
     extra.append(f"{''.join(parts)}amix=inputs={len(parts)}:normalize=0:dropout_transition=0,aresample=48000:first_pts=0,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[vochunks]")
     vo = "[vochunks]"
+mstart = float(arg("--music-start", "0"))   # seconds into the track where the film starts
 if music:
-    inputs += ["-i", music]
+    inputs += ["-ss", str(mstart), "-i", music]
     dips = [by[n] for n in ("tx1", "tx2", "built") if n in by]
     env = "*".join(f"if(between(t,{o - 0.5:.2f},{o + l:.2f}),0.4,1)" for o, l in dips) or "1"
-    chain_m = f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{total:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={total:.3f},volume='{mgain}*({env})':eval=frame,afade=t=in:d=0.5,afade=t=out:st={total - 3:.3f}:d=3[mus]"
+    chain_m = f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=0:{total:.3f},asetpts=PTS-STARTPTS,apad=whole_dur={total:.3f},volume='{mgain}*({env})':eval=frame,afade=t=in:d=2,afade=t=out:st={total - 3:.3f}:d=3[mus]"
     i += 1
     if vo:
         if vo.startswith("["):
