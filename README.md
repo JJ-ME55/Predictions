@@ -8,6 +8,7 @@ Live: https://playevens.vercel.app (gameday-sigma.vercel.app is the same deploym
 
 Built for the Solana *Perps and Prediction Markets* hackathon (1–8 December 2026). What was there
 before and what was built during the week is listed under [Hackathon work](#hackathon-work).
+Film: https://youtu.be/9YhEZl6AccI. X: https://x.com/play_evens.
 
 Built against Solana's [Requests for Startups](https://solana.com/request-for-startups) request
 "Game-day mode for prediction markets" (Kyle Samani): *show open positions across games in one
