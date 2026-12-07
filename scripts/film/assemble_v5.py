@@ -2,7 +2,7 @@
 # unchanged product footage. Changes from v4: chapter cuts are 10-frame wipes (xfade) led by two thin equals bars, the
 # phone sits 5 % and the desktop plate 7.5 % larger, wallet captions name the signing address, BUILT THIS WEEK holds 8 s,
 # the audio is stereo 48 kHz with optional music bed and voiceover.
-#   python -I scripts/film/assemble_v5.py [--out EVENS_FILM/07_REVIEW/v05_review.mp4] [--music file --music-start s --music-gain g] [--vo file | --vo-dir dir --vo-lufs -15]
+#   python -I scripts/film/assemble_v5.py [--out EVENS_FILM/07_REVIEW/v05_review.mp4] [--music file --music-start s --music-gain g] [--vo file | --vo-dir dir --vo-lufs -15] [--sfx full|hits|none]
 # Shot plan: EVENS_FILM/00_BRIEF/02_SHOT_PLAN.md. Comps: scripts/film/motion.html, rendered by motion.mjs into
 # EVENS_FILM/03_CAVALRY/renders/png_sequences/<comp>/ (the Cavalry plan, rendered by Playwright while Cavalry is signed out).
 # Geometry matches scenes.html (v5): phone screen 449×970 at (736,55); browser view 1720×925 at (100,96).
@@ -204,6 +204,12 @@ chain.append(f"{base}format=yuv420p[pic]")
 afilters, labels = [], []
 for (path, events, _), off in zip(cut, offsets):
     for name, at, gain in events:
+        # --sfx full (default) | hits (only hit and whoosh, 6 dB down: the UI ticks and taps fight a music bed) | none
+        sfx_mode = sys.argv[sys.argv.index("--sfx") + 1] if "--sfx" in sys.argv else "full"
+        if sfx_mode == "none" or (sfx_mode == "hits" and name not in ("hit", "whoosh")):
+            continue
+        if sfx_mode == "hits":
+            gain *= 0.5
         inputs += ["-i", os.path.join(SFX, f"{name}.wav")]
         ms = int((off + at) * 1000)
         afilters.append(f"[{i}:a]volume={gain},adelay={ms}|{ms}[s{i}]")
