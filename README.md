@@ -4,7 +4,7 @@ Jupiter's sports prediction markets laid out like a fixture list. Back a side fr
 wallet, send the pick to a mate as a receipt they can check on-chain, and let them take the other
 side. Both positions then sit next to the live score.
 
-Live: https://gameday-sigma.vercel.app (functions pinned to London, since Jupiter blocks US IPs; see `vercel.json`).
+Live: https://playevens.vercel.app (gameday-sigma.vercel.app is the same deployment; functions pinned to London, since Jupiter blocks US IPs; see `vercel.json`).
 
 Built for the Solana *Perps and Prediction Markets* hackathon (1–8 December 2026). What was there
 before and what was built during the week is listed under [Hackathon work](#hackathon-work).
@@ -158,7 +158,8 @@ buy, sell and claim through Jupiter. Everything after is hackathon work:
   combo endpoints.
 - Share links, the share page with Back / Fade for the recipient, and the share card image.
 - Share receipts verified against Jupiter's index and the chain; the head-to-head page.
-- Favourites, league filters, the fixture-list board, brand, copy and the product film.
+- Favourites, league filters, the fixture-list board, brand, copy and the product film:
+  https://youtu.be/9YhEZl6AccI (2:08).
 
 ## Data
 

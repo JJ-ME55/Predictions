@@ -18,7 +18,7 @@ Pick a side on any live game in one swipe. Prediction markets for people watchin
 - Chaos mode (the swipe feed): https://playevens.vercel.app/chaos
 - Head to head, the two real positions from the film: https://playevens.vercel.app/vs/POLY-1473808?a=C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS&b=6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG
 - Source: https://github.com/JJ-ME55/Predictions
-- Demo video (2:08): PASTE THE YOUTUBE LINK HERE after uploading EVENS_FILM/08_DELIVERY/Evens_Final_v05_H264.mp4
+- Demo video (2:08): https://youtu.be/9YhEZl6AccI
 
 ## Description
 
