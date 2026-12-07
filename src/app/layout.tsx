@@ -13,7 +13,7 @@ const display = Big_Shoulders({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://gameday-sigma.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://playevens.vercel.app"),
   title: "Evens — pick a side on any live game",
   description:
     "Jupiter's sports prediction markets laid out like a fixture list. Back a side from $5 in your own wallet and send the pick to a mate, who can take the other side.",

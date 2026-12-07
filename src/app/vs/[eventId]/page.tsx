@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isPubkey, jupGet } from "@/lib/jup";
-import { positionsFor, shortKey } from "@/lib/receipt";
+import { checkTx, isSignature, positionsFor, shortKey, type TxCheck } from "@/lib/receipt";
 import { sideLabel } from "@/lib/gameday";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { cents, fmtUsd, usd } from "@/lib/money";
@@ -50,7 +50,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const description = "Two wallets, one game. Real positions on Jupiter's prediction markets, each filled from its own wallet.";
   const a = first(q.a);
   const b = first(q.b);
-  const card = `/vs/${eventId}/card?${new URLSearchParams({ ...(a ? { a } : {}), ...(b ? { b } : {}) })}`;
+  const ta = first(q.ta);
+  const tb = first(q.tb);
+  const card = `/vs/${eventId}/card?${new URLSearchParams({ ...(a ? { a } : {}), ...(b ? { b } : {}), ...(ta ? { ta } : {}), ...(tb ? { tb } : {}) })}`;
   return {
     title,
     description,
@@ -59,7 +61,12 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-function Column({ label, owner, positions }: { label: string; owner: string | null; positions: Position[] | undefined }) {
+/** The fill in the link, checked on an RPC: confirmed, succeeded, signed by this wallet. */
+async function fillFor(owner: string | null, sig: string | null): Promise<TxCheck | null> {
+  return owner && isSignature(sig) ? checkTx(sig, owner) : null;
+}
+
+function Column({ label, owner, positions, resolved, fill, sig }: { label: string; owner: string | null; positions: Position[] | undefined; resolved: boolean; fill: TxCheck | null; sig: string | null }) {
   const open = (positions ?? []).filter((p) => !p.claimed);
   return (
     <section className="rounded-2xl border border-line-strong bg-card p-4">
@@ -71,6 +78,19 @@ function Column({ label, owner, positions }: { label: string; owner: string | nu
         <p className="mt-3 text-sm text-dim">No wallet yet.</p>
       ) : positions === undefined ? (
         <p className="mt-3 text-sm text-dim">Positions temporarily unavailable.</p>
+      ) : open.length === 0 && resolved ? (
+        // Resolved positions leave Jupiter's index and their accounts close on-chain. The fill stays.
+        <div className="mt-3 text-sm text-dim">
+          <p>Settled. Jupiter has closed this wallet&apos;s positions on the game.</p>
+          {fill?.state === "ok" && sig ? (
+            <p className="mt-2 text-[11px] text-mute">
+              Fill confirmed on Solana, signed by this wallet ·{" "}
+              <a className="underline" href={`https://solscan.io/tx/${sig}`} target="_blank" rel="noreferrer">
+                view fill
+              </a>
+            </p>
+          ) : null}
+        </div>
       ) : open.length === 0 ? (
         <p className="mt-3 text-sm text-dim">No open position on this game.</p>
       ) : (
@@ -137,16 +157,19 @@ export default async function VsPage({ params, searchParams }: Props) {
   const q = await searchParams;
   const a = first(q.a);
   const b = first(q.b);
+  const ta = first(q.ta);
+  const tb = first(q.tb);
   if ((a && !isPubkey(a)) || (b && !isPubkey(b))) notFound();
-  const [e, score, pa, pb] = await Promise.all([loadEvent(eventId), loadScore(eventId), onEvent(a, eventId), onEvent(b, eventId)]);
+  const [e, score, pa, pb, fa, fb] = await Promise.all([loadEvent(eventId), loadScore(eventId), onEvent(a, eventId), onEvent(b, eventId), fillFor(a, ta), fillFor(b, tb)]);
   if (!e) notFound();
+  const resolved = (e.markets ?? []).some((m) => !!m.result);
   const league = leagueMeta(e.subcategory);
   const title = cleanTitle(e.subcategory, e.metadata.title);
   const live = !!score?.live;
   const rel = relation(pa, pb);
   // Two wallets named but one has nothing indexed yet: usually a fill from seconds ago.
-  const waiting = !!a && !!b && (!pa?.length || !pb?.length);
-  const href = `/vs/${eventId}?${new URLSearchParams({ ...(a ? { a } : {}), ...(b ? { b } : {}) })}`;
+  const waiting = !resolved && !!a && !!b && (!pa?.length || !pb?.length);
+  const href = `/vs/${eventId}?${new URLSearchParams({ ...(a ? { a } : {}), ...(b ? { b } : {}), ...(ta ? { ta } : {}), ...(tb ? { tb } : {}) })}`;
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 pb-12 pt-5">
@@ -178,12 +201,12 @@ export default async function VsPage({ params, searchParams }: Props) {
       </section>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <Column label="Wallet A" owner={a} positions={pa} />
-        <Column label="Wallet B" owner={b} positions={pb} />
+        <Column label="Wallet A" owner={a} positions={pa} resolved={resolved} fill={fa} sig={ta} />
+        <Column label="Wallet B" owner={b} positions={pb} resolved={resolved} fill={fb} sig={tb} />
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3">
-        <p className="display text-2xl font-bold leading-none">{rel ?? (pa?.length && pb?.length ? "Two positions. One game." : waiting ? "Waiting for the second position…" : "One position so far.")}</p>
+        <p className="display text-2xl font-bold leading-none">{rel ?? (pa?.length && pb?.length ? "Two positions. One game." : waiting ? "Waiting for the second position…" : resolved && !pa?.length && !pb?.length ? "Settled." : "One position so far.")}</p>
         <ShareButton legs={[]} href={href} text={`${title} on Evens. Two wallets, one game:`} />
       </div>
 

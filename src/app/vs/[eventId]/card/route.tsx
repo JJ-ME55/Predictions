@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isPubkey, jupGet } from "@/lib/jup";
-import { positionsFor, shortKey } from "@/lib/receipt";
+import { checkTx, isSignature, positionsFor, shortKey, type TxCheck } from "@/lib/receipt";
 import { sideLabel } from "@/lib/gameday";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { fmtUsd, usd } from "@/lib/money";
@@ -19,7 +19,7 @@ const MUTE = "#55637a";
 const LIVE = "#ff8c1a";
 const CARD = "#141c28";
 
-function Side({ label, owner, positions }: { label: string; owner: string | null; positions: Position[] | undefined }) {
+function Side({ label, owner, positions, resolved, fill, sig }: { label: string; owner: string | null; positions: Position[] | undefined; resolved: boolean; fill: TxCheck | null; sig: string | null }) {
   const open = (positions ?? []).filter((p) => !p.claimed);
   const p = open[0];
   const color = p?.marketMetadata?.team?.color ?? LIVE;
@@ -48,6 +48,12 @@ function Side({ label, owner, positions }: { label: string; owner: string | null
             </div>
           </div>
         </div>
+      ) : owner && resolved ? (
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: 1 }}>
+          <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 56, fontWeight: 800, lineHeight: 1, color: FG }}>SETTLED</div>
+          <div style={{ display: "flex", fontSize: 22, color: DIM, marginTop: 14 }}>Jupiter has closed the position.</div>
+          {fill?.state === "ok" && sig ? <div style={{ display: "flex", fontSize: 22, color: DIM, marginTop: 6 }}>{`Fill confirmed on-chain · tx ${shortKey(sig)}`}</div> : null}
+        </div>
       ) : (
         <div style={{ display: "flex", flex: 1, alignItems: "center", fontSize: 30, color: DIM }}>{owner ? "No position on this game yet." : "No wallet yet."}</div>
       )}
@@ -60,11 +66,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ eventId: string
   const q = new URL(req.url).searchParams;
   const a = q.get("a");
   const b = q.get("b");
+  const ta = q.get("ta");
+  const tb = q.get("tb");
   const wallet = (w: string | null) => (w && isPubkey(w) ? w : null);
-  const [ev, pa, pb, font] = await Promise.all([
+  const fill = (w: string | null, sig: string | null) => (wallet(w) && isSignature(sig) ? checkTx(sig, wallet(w)!) : Promise.resolve(null));
+  const [ev, pa, pb, fa, fb, font] = await Promise.all([
     jupGet(`/events/${eventId}`, 30_000),
     wallet(a) ? positionsFor(wallet(a)!) : Promise.resolve([] as Position[]),
     wallet(b) ? positionsFor(wallet(b)!) : Promise.resolve([] as Position[]),
+    fill(a, ta),
+    fill(b, tb),
     readFile(join(process.cwd(), "public/fonts/BigShoulders-800.ttf")),
   ]);
   const fonts = [{ name: "Big Shoulders", data: font, style: "normal" as const, weight: 800 as const }];
@@ -72,6 +83,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ eventId: string
   const title = body ? cleanTitle(body.subcategory, body.metadata.title) : "Head to head";
   const league = body ? leagueMeta(body.subcategory).name : "";
   const on = (ps: Position[] | undefined) => ps?.filter((p) => p.eventId === eventId);
+  const resolved = (body?.markets ?? []).some((m) => !!m.result);
 
   return new ImageResponse(
     (
@@ -89,8 +101,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ eventId: string
         </div>
         <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 76, fontWeight: 800, lineHeight: 0.95, textTransform: "uppercase", marginTop: 26 }}>{title}</div>
         <div style={{ display: "flex", gap: 24, marginTop: 30, flex: 1 }}>
-          <Side label="WALLET A" owner={wallet(a)} positions={on(pa)} />
-          <Side label="WALLET B" owner={wallet(b)} positions={on(pb)} />
+          <Side label="WALLET A" owner={wallet(a)} positions={on(pa)} resolved={resolved} fill={fa} sig={ta} />
+          <Side label="WALLET B" owner={wallet(b)} positions={on(pb)} resolved={resolved} fill={fb} sig={tb} />
         </div>
         <div style={{ display: "flex", fontSize: 20, color: MUTE, marginTop: 22 }}>Real positions on Jupiter&apos;s prediction markets, each filled from its own wallet. Nothing is matched between them.</div>
       </div>

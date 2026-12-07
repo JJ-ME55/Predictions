@@ -101,7 +101,11 @@ Two real receipts from the film, Tottenham v Arsenal on 6 December 2026 (event `
   USDC swap and position in one signature:
   [`5cnTSFWoDq55ysjamVpoh8PgB3mUWqspeckSKTZYNd6kPiGHmnThMEUH3QntJ7AMMjT2Gvi2cQFwr7gTZkeKYMiQ`](https://solscan.io/tx/5cnTSFWoDq55ysjamVpoh8PgB3mUWqspeckSKTZYNd6kPiGHmnThMEUH3QntJ7AMMjT2Gvi2cQFwr7gTZkeKYMiQ),
   position account `FJstT2ZpgiFyKd6bff1VDeLrHb2s9jJLjPYxFrd27hY7`.
-- Head to head: [/vs/POLY-1473808?a=C7Po…&b=6Kjn…](https://playevens.vercel.app/vs/POLY-1473808?a=C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS&b=6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG).
+- The game resolved 1-1 on 6 December. Resolved positions leave Jupiter's index and their accounts
+  close on-chain, so both pages now show **Settled** with the fill transaction instead of the badge:
+  the index can no longer vouch for the position, only the signed fill remains. Share and head-to-head
+  links unfurl as a card (`/s/<code>/card`, `/vs/<eventId>/card`) drawn from the same checks.
+- Head to head: [/vs/POLY-1473808?a=C7Po…&b=6Kjn…](https://playevens.vercel.app/vs/POLY-1473808?a=C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS&b=6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG&ta=C7CeBpgRTcmYGHWvimBjDB1M2kReFiCnYJTzDtKaExQimCsLUut1vsJ7WgqSyYa5MxRGrfyfzju3hjvJ9ksQEvV&tb=5cnTSFWoDq55ysjamVpoh8PgB3mUWqspeckSKTZYNd6kPiGHmnThMEUH3QntJ7AMMjT2Gvi2cQFwr7gTZkeKYMiQ).
 
 A signature alone never produces the badge. Pending, failed, other-signer and unavailable
 states are each named on the page. If the transaction cannot be read, the page still links the

@@ -16,7 +16,7 @@ Pick a side on any live game in one swipe. Prediction markets for people watchin
 
 - Live app: https://playevens.vercel.app (gameday-sigma.vercel.app is the same deployment)
 - Chaos mode (the swipe feed): https://playevens.vercel.app/chaos
-- Head to head, the two real positions from the film: https://playevens.vercel.app/vs/POLY-1473808?a=C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS&b=6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG
+- Head to head, the two real positions from the film: https://playevens.vercel.app/vs/POLY-1473808?a=C7PoJnGbyo3BzjipYvp8m9PgycwVUKyJk96cCLSkSdWS&b=6KjnfNTWvjQrtH9mmWPhU1Y1J8ToV3pVxEZDqHvJWJMG&ta=C7CeBpgRTcmYGHWvimBjDB1M2kReFiCnYJTzDtKaExQimCsLUut1vsJ7WgqSyYa5MxRGrfyfzju3hjvJ9ksQEvV&tb=5cnTSFWoDq55ysjamVpoh8PgB3mUWqspeckSKTZYNd6kPiGHmnThMEUH3QntJ7AMMjT2Gvi2cQFwr7gTZkeKYMiQ
 - Source: https://github.com/JJ-ME55/Predictions
 - Demo video (2:08): https://youtu.be/9YhEZl6AccI
 - X: https://x.com/play_evens
@@ -53,7 +53,8 @@ All of it. The repository's first commit is 1 December 2026, the day the hackath
 8. SOL to USDC top-up through Jupiter Swap, so a fresh wallet can place its first $5 without leaving the app.
 9. Share receipts (6 December): share links carry wallet and signature; the share page verifies the position against Jupiter's index and the transaction against the chain before showing "Backed on-chain", with pending, failed and wrong-signer states named.
 10. Back or Fade from a shared pick, and the head-to-head page for two wallets on one game, with Jupiter's live marks and the score.
-11. The product film: two real mainnet fills on Tottenham v Arsenal, recorded 6 December, with the Solscan proofs on screen.
+11. Share and head-to-head links unfurl as ticket cards on X, drawn from the same on-chain checks; settled games show the result and the fill transaction.
+12. The product film: two real mainnet fills on Tottenham v Arsenal, recorded 6 December, with the Solscan proofs on screen.
 
 Open-source components: Next.js, TanStack Query, Solana wallet-adapter. League and team logos are from the leagues and from Polymarket's market images.
 

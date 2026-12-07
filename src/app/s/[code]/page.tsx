@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { resolveSlip } from "@/lib/slipResolve";
 import { fmtMult, sharePath, slipHeadline, slipMult, type SharedLeg } from "@/lib/share";
 import { buildReceipt, isSignature, shortKey, type Receipt } from "@/lib/receipt";
+import { isPubkey } from "@/lib/jup";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { Lockup } from "@/components/Mark";
 import { TakeLink } from "@/components/TakeLink";
@@ -36,11 +37,25 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!legs) return { title: "Slip not found — Evens" };
   const title = `${slipHeadline(legs)} · Evens`;
   const who = first(q.w);
+  const tx = first(q.tx);
+  // "Backed on-chain" only once Jupiter's index confirms it, same as the page body and the card.
+  const receipt = legs.length === 1 && who && isPubkey(who) ? await buildReceipt(who, legs[0], isSignature(tx) ? tx : null, legs[0].status === "resolved") : null;
+  const backed = receipt?.state === "verified" ? `Backed on-chain by ${shortKey(receipt.owner)}. ` : receipt?.state === "settled" ? `Settled. Filled on-chain by ${shortKey(receipt.owner)}. ` : who && isPubkey(who) ? `Shared by ${shortKey(who)}. ` : "";
   const description =
     legs.length === 1
-      ? `${cleanTitle(legs[0].league, legs[0].eventTitle)} · ${leagueMeta(legs[0].league).name}. ${who ? `Backed on-chain by ${shortKey(who)}. ` : ""}Back it or fade it on Solana.`
+      ? `${cleanTitle(legs[0].league, legs[0].eventTitle)} · ${leagueMeta(legs[0].league).name}. ${backed}Back it or fade it on Solana.`
       : legs.map((l) => l.side).join(" + ") + ". Every leg must win. Take the slip on Solana.";
-  return { title, description, openGraph: { title, description, type: "website" }, twitter: { card: "summary_large_image", title, description } };
+  // The card draws the same receipt check as the page, so the unfurl never claims more than the page does.
+  const cq = new URLSearchParams();
+  if (who) cq.set("w", who);
+  if (tx) cq.set("tx", tx);
+  const card = `/s/${code}/card${cq.size ? `?${cq}` : ""}`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "website", images: [{ url: card, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [card] },
+  };
 }
 
 function Leg({ l }: { l: SharedLeg }) {
@@ -70,6 +85,21 @@ function ReceiptBlock({ r }: { r: Receipt }) {
   const who = shortKey(r.owner);
   if (r.state === "unavailable") {
     return <p className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-xs text-dim">Fill details for {who} are temporarily unavailable.</p>;
+  }
+  if (r.state === "settled") {
+    // The market has resolved and Jupiter has closed the position, so the index cannot vouch for it
+    // any more. What remains is the fill: confirmed on-chain, signed by this wallet.
+    return (
+      <div className="mt-3 rounded-xl border border-line-strong bg-raised p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-xs font-semibold text-fg">Settled</div>
+          <a className="text-xs text-dim underline" href={`https://solscan.io/tx/${r.tx!.signature}`} target="_blank" rel="noreferrer">
+            View fill
+          </a>
+        </div>
+        <p className="mt-2 text-[11px] text-mute">{who} signed the fill, confirmed on Solana. Jupiter has closed the position now the market has resolved.</p>
+      </div>
+    );
   }
   if (r.state === "no-position") {
     // A transaction this wallet signed minutes ago is on-chain (or landing), but Jupiter's index
@@ -140,7 +170,7 @@ export default async function SharePage({ params, searchParams }: Props) {
   const settled = legs.some((l) => l.status !== "open");
   const who = first(q.w);
   const sig = first(q.tx);
-  const receipt = single && who ? await buildReceipt(who, legs[0], isSignature(sig) ? sig : null) : null;
+  const receipt = single && who ? await buildReceipt(who, legs[0], isSignature(sig) ? sig : null, legs[0].status === "resolved") : null;
   const verified = receipt?.state === "verified";
   const vsOwner = verified ? receipt!.owner : null;
   const vs = vsOwner ? `&vs=${vsOwner}` : "";

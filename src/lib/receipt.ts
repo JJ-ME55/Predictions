@@ -14,7 +14,12 @@ const SIG_RE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
 export const isSignature = (s: string | null | undefined): s is string => !!s && SIG_RE.test(s);
 
 export type TxState = "ok" | "failed" | "pending" | "other-signer" | "unavailable";
-export type ReceiptState = "verified" | "no-position" | "unavailable";
+/**
+ * verified: Jupiter's index holds the position. settled: the market has resolved, Jupiter has closed
+ * the position (resolved positions leave the index and the account is closed on-chain), but the
+ * fill transaction in the link is confirmed and signed by this wallet. no-position: neither.
+ */
+export type ReceiptState = "verified" | "settled" | "no-position" | "unavailable";
 
 export interface Receipt {
   owner: string;
@@ -88,16 +93,17 @@ export async function checkTx(signature: string, owner: string): Promise<TxCheck
 
 const RECENT_S = 15 * 60;
 
-export async function buildReceipt(owner: string, ref: SlipRef, signature: string | null): Promise<Receipt | null> {
+export async function buildReceipt(owner: string, ref: SlipRef, signature: string | null, resolved = false): Promise<Receipt | null> {
   if (!isPubkey(owner)) return null;
   const sig = isSignature(signature) ? signature : null;
   const [positions, tx] = await Promise.all([positionsFor(owner), sig ? checkTx(sig, owner) : Promise.resolve(null)]);
   const position = positions ? matchPosition(positions, ref) : null;
   // A pending transaction has no block yet; it counts as recent, since the link was just made.
   const recent = tx ? tx.state === "pending" || (tx.blockTime !== null && Date.now() / 1000 - tx.blockTime < RECENT_S) : false;
+  const settled = !position && resolved && tx?.state === "ok";
   return {
     owner,
-    state: positions === undefined ? "unavailable" : position ? "verified" : "no-position",
+    state: positions === undefined ? "unavailable" : position ? "verified" : settled ? "settled" : "no-position",
     position,
     tx: sig && tx ? { signature: sig, state: tx.state, recent } : null,
   };
