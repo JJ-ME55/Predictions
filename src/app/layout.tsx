@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk, IBM_Plex_Mono, Big_Shoulders } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -23,7 +23,11 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: { card: "summary_large_image" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Evens" },
+  icons: { apple: "/icon-192.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#0d151e", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
