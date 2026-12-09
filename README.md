@@ -111,6 +111,29 @@ A signature alone never produces the badge. Pending, failed, other-signer and un
 states are each named on the page. If the transaction cannot be read, the page still links the
 position account on Solscan, which is Jupiter's PDA for it.
 
+#### Combo receipts
+
+A shared combo carries the same wallet and signature plus Jupiter's order id:
+`/s/<leg>,<leg>…?w=<wallet>&tx=<funding signature>&o=<order id>`. A combo is one order on
+Jupiter's side funded by a single USDC transfer the wallet signs (memo `jup:combo-funding:v1:…`),
+and `GET /combos?ownerPubkey=` lists combo positions by id only, so `src/lib/comboReceipt.ts`
+checks the funding transaction (confirmed, succeeded, signed by the wallet, carrying the combo
+memo) and the order record at `GET /combos/orders/<id>` (exists, not awaiting funding or failed,
+owned by the wallet where the record says). **Backed on-chain** needs the order record to list
+exactly the shared legs; when it does not list legs the page says **Combo funded on-chain** and
+that the legs are as shared. The leg-level check is written against the record's shape as far as
+it is documented and has not yet been exercised on a funded order.
+
+### The tape
+
+`/tape` is every real fill on a live sports game from Jupiter's public `GET /trades` feed, newest
+first (`src/lib/tape.ts`). Each row links to the wallet's board (`/?w=`) and to a receipt for the
+pick; when two different wallets have filled on the same game the rows link to the head-to-head
+page for that pair, the newest fill against the newest fill on the other side. The feed ignores
+wallet filters and only holds the last hundred trades, so there is no per-wallet history or record.
+Long-tail leagues (ITF, ATP doubles, Setka Cup, the Indian Super League and so on) are named in
+`src/lib/leagues.ts` without joining the fixture list. `/tape/card` is the unfurl image.
+
 Jupiter's positions index can trail the chain by a few seconds after a fill. When the linked
 transaction is confirmed, signed by that wallet and under fifteen minutes old, but the index has
 no matching position yet, the page says exactly that, shows no badge, and re-checks every five

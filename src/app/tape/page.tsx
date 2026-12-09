@@ -58,6 +58,14 @@ export default async function TapePage() {
                 </div>
                 <div className="truncate text-[11px] text-mute">
                   {leagueMeta(r.league).name} · {r.game} · <span className="text-live">live</span>
+                  {r.vs ? (
+                    <>
+                      {" · "}
+                      <Link href={r.vs} className="text-dim underline hover:text-fg">
+                        head to head
+                      </Link>
+                    </>
+                  ) : null}
                 </div>
               </div>
               <div className="shrink-0 text-right">
@@ -73,7 +81,7 @@ export default async function TapePage() {
       )}
 
       <p className="mt-6 text-center text-[11px] leading-relaxed text-mute">
-        From Jupiter&apos;s public trades feed. Open a wallet to see its board, or a receipt to back or fade the pick from your own wallet, from $5. Not available from the US or South Korea, and not financial advice.
+        From Jupiter&apos;s public trades feed. Open a wallet to see its board, a receipt to back or fade the pick from your own wallet, from $5, or head to head where two wallets are on the same game. Not available from the US or South Korea, and not financial advice.
       </p>
     </main>
   );

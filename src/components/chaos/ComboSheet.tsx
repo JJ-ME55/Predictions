@@ -51,6 +51,7 @@ export function ComboSheet({ session, onClose }: { session: ChaosSession; onClos
       status: mode === "live" ? "placed" : undefined,
       signature: c.signature,
       orderId: c.quote?.id ?? null,
+      owner: mode === "live" ? c.me : null,
     });
     onClose();
   };

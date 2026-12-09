@@ -3,6 +3,8 @@ import { jupGet } from "./jup";
 import { cleanTitle, shortName } from "./leagues";
 import { usd } from "./money";
 import type { PredictionEvent } from "./types";
+import { pairUp, type TapeRow } from "./tapePairs";
+export type { TapeRow } from "./tapePairs";
 
 // The tape: real fills on live sports games, straight from Jupiter's public trades feed.
 // Nothing here is ours; every row is someone's order that the keeper filled on-chain.
@@ -19,23 +21,6 @@ interface Trade {
   side: "yes" | "no" | string;
   amountUsd: string;
   priceUsd: string;
-}
-
-export interface TapeRow {
-  id: string;
-  owner: string;
-  eventId: string;
-  marketId: string;
-  isYes: boolean;
-  league: string;
-  game: string;
-  /** What was backed: "Arsenal", or "not Arsenal" for a NO. */
-  pick: string;
-  amountUsd: number;
-  price: number;
-  at: number;
-  /** The receipt link: the share page verifies this wallet's position on this market. */
-  share: string;
 }
 
 export interface Tape {
@@ -72,9 +57,11 @@ export async function loadTape(limit = 40): Promise<Tape> {
       price: usd(t.priceUsd),
       at: t.timestamp,
       share: `/s/${t.eventId}:${t.marketId}${isYes ? "" : ".n"}?w=${t.ownerPubkey}`,
+      vs: null,
     });
     if (rows.length >= limit) break;
   }
+  pairUp(rows);
   return { rows, liveGames: events.size, now, unavailable: false };
 }
 

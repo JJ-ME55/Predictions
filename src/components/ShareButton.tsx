@@ -14,6 +14,7 @@ export function ShareButton({
   className = "",
   owner,
   tx,
+  order,
   href,
 }: {
   legs: readonly SlipRef[];
@@ -21,6 +22,8 @@ export function ShareButton({
   owner?: string | null;
   /** The fill signature, when this client signed it. */
   tx?: string | null;
+  /** Jupiter's combo order id, when this client placed the combo: the share page checks the order record. */
+  order?: string | null;
   /** A whole path to share instead of the slip's. */
   href?: string;
   /** The sentence next to the link in the share sheet. */
@@ -34,6 +37,7 @@ export function ShareButton({
     const q = new URLSearchParams();
     if (owner) q.set("w", owner);
     if (tx) q.set("tx", tx);
+    if (order) q.set("o", order);
     const qs = q.size ? `?${q}` : "";
     const url = `${window.location.origin}${href ?? `${sharePath(legs)}${qs}`}`;
     try {

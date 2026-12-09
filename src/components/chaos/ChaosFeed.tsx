@@ -133,6 +133,10 @@ export function ChaosFeed() {
           >
             Combo slip{session.comboMode && session.slip.length ? ` · ${session.slip.length}` : ""}
           </button>
+          <Link href="/tape" className="num flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs text-dim hover:text-fg" title="The tape: every real fill on a live game, as it lands">
+            <span className="live-dot h-1.5 w-1.5 rounded-full bg-live" />
+            Tape
+          </Link>
           <Link
             href="/"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-dim hover:text-fg"

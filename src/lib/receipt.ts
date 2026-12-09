@@ -51,18 +51,26 @@ export function matchPosition(positions: readonly Position[], ref: SlipRef): Pos
 interface RpcTx {
   blockTime?: number | null;
   meta: { err: unknown } | null;
-  transaction: { message: { accountKeys: (string | { pubkey: string })[]; header: { numRequiredSignatures: number } } };
+  transaction: {
+    message: {
+      accountKeys: (string | { pubkey: string; signer?: boolean })[];
+      header?: { numRequiredSignatures: number };
+      instructions?: { program?: string; parsed?: unknown }[];
+    };
+  };
 }
 
 export interface TxCheck {
   state: TxState;
   /** Unix seconds of the block, when the transaction is on-chain. */
   blockTime: number | null;
+  /** The transaction's memo, when it carries one (Jupiter tags combo funding this way). */
+  memo: string | null;
 }
 
 /** Confirmed on an RPC, succeeded, and signed by the wallet. */
 export async function checkTx(signature: string, owner: string): Promise<TxCheck> {
-  const t = (state: TxState, blockTime: number | null = null): TxCheck => ({ state, blockTime });
+  const t = (state: TxState, blockTime: number | null = null, memo: string | null = null): TxCheck => ({ state, blockTime, memo });
   try {
     const res = await fetch(RPC, {
       method: "POST",
@@ -71,7 +79,7 @@ export async function checkTx(signature: string, owner: string): Promise<TxCheck
         jsonrpc: "2.0",
         id: 1,
         method: "getTransaction",
-        params: [signature, { encoding: "json", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
+        params: [signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(8_000),
@@ -83,9 +91,14 @@ export async function checkTx(signature: string, owner: string): Promise<TxCheck
     const bt = j.result.blockTime ?? null;
     if (j.result.meta?.err) return t("failed", bt);
     const msg = j.result.transaction.message;
+    // jsonParsed flags each signer; the json encoding orders signers first and counts them in the header.
+    const flagged = msg.accountKeys.some((k) => typeof k !== "string" && typeof k.signer === "boolean");
     const n = msg.header?.numRequiredSignatures ?? 1;
-    const signers = msg.accountKeys.slice(0, n).map((k) => (typeof k === "string" ? k : k.pubkey));
-    return t(signers.includes(owner) ? "ok" : "other-signer", bt);
+    const signers = flagged
+      ? msg.accountKeys.filter((k) => typeof k !== "string" && k.signer).map((k) => (typeof k === "string" ? k : k.pubkey))
+      : msg.accountKeys.slice(0, n).map((k) => (typeof k === "string" ? k : k.pubkey));
+    const memo = (msg.instructions ?? []).find((i) => i.program === "spl-memo" && typeof i.parsed === "string")?.parsed as string | undefined;
+    return t(signers.includes(owner) ? "ok" : "other-signer", bt, memo ?? null);
   } catch {
     return t("unavailable");
   }

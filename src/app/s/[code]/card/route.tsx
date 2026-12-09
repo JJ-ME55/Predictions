@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { resolveSlip } from "@/lib/slipResolve";
 import { fmtMult, slipMult, type SharedLeg } from "@/lib/share";
 import { buildReceipt, isSignature, shortKey, type Receipt } from "@/lib/receipt";
+import { buildComboReceipt, type ComboReceipt } from "@/lib/comboReceipt";
 import { isPubkey } from "@/lib/jup";
 import { cleanTitle, leagueMeta } from "@/lib/leagues";
 import { cents, fmtUsd, usd } from "@/lib/money";
@@ -136,15 +137,24 @@ function Combo({ legs }: { legs: SharedLeg[] }) {
   );
 }
 
-function Footer({ receipt, settled }: { receipt: Receipt | null; settled: boolean }) {
-  const verified = receipt?.state === "verified";
-  const sig = receipt?.tx?.state === "ok" ? receipt.tx.signature : null;
+function Footer({ receipt, combo, settled }: { receipt: Receipt | null; combo: ComboReceipt | null; settled: boolean }) {
+  const verified = receipt?.state === "verified" || combo?.state === "verified";
+  const owner = receipt?.owner ?? combo?.owner ?? "";
+  const sig = receipt?.tx?.state === "ok" ? receipt.tx.signature : combo?.tx?.state === "ok" ? combo.tx.signature : null;
+  if (combo?.state === "funded") {
+    return (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 22 }}>
+        <div style={{ display: "flex", fontSize: 24, color: FG, fontWeight: 700 }}>Combo funded on-chain by {shortKey(owner)}</div>
+        <div style={{ display: "flex", fontSize: 20, color: MUTE }}>{sig ? `tx ${shortKey(sig)} · Solana mainnet` : "Jupiter Prediction · Solana"}</div>
+      </div>
+    );
+  }
   if (verified) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 22 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 24, color: WIN, fontWeight: 700 }}>
           <div style={{ display: "flex", width: 12, height: 12, borderRadius: 6, background: WIN }} />
-          Backed on-chain by {shortKey(receipt!.owner)}
+          Backed on-chain by {shortKey(owner)}
         </div>
         <div style={{ display: "flex", fontSize: 20, color: MUTE }}>{sig ? `tx ${shortKey(sig)} · Solana mainnet` : "Position on Jupiter Prediction · Solana"}</div>
       </div>
@@ -171,21 +181,23 @@ export async function GET(req: Request, ctx: { params: Promise<{ code: string }>
   const q = new URL(req.url).searchParams;
   const w = q.get("w");
   const tx = q.get("tx");
+  const order = q.get("o");
   const [legs, font] = await Promise.all([resolveSlip(decodeURIComponent(code)), readFile(join(process.cwd(), "public/fonts/BigShoulders-800.ttf"))]);
   const fonts = [{ name: "Big Shoulders", data: font, style: "normal" as const, weight: 800 as const }];
   if (!legs) return new Response("Not found", { status: 404 });
   const single = legs.length === 1;
   const receipt = single && w && isPubkey(w) ? await buildReceipt(w, legs[0], isSignature(tx) ? tx : null, legs[0].status === "resolved") : null;
-  const verified = receipt?.state === "verified";
+  const combo = !single && w && isPubkey(w) ? await buildComboReceipt(w, legs, tx, order) : null;
+  const verified = receipt?.state === "verified" || combo?.state === "verified";
   const settled = legs.some((l) => l.status !== "open");
   const league = single ? leagueMeta(legs[0].league).name : "";
 
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: BG, color: FG, fontFamily: "sans-serif", padding: "44px 56px 44px" }}>
-        <Header kind={verified ? "RECEIPT" : receipt?.state === "settled" ? "SETTLED" : single ? "SHARED PICK" : "SHARED SLIP"} league={league} />
+        <Header kind={verified ? "RECEIPT" : receipt?.state === "settled" ? "SETTLED" : combo?.state === "funded" ? "FUNDED COMBO" : single ? "SHARED PICK" : "SHARED SLIP"} league={league} />
         {single ? <Single l={legs[0]} receipt={receipt} /> : <Combo legs={legs} />}
-        <Footer receipt={receipt} settled={settled} />
+        <Footer receipt={receipt} combo={combo} settled={settled} />
       </div>
     ),
     { width: 1200, height: 630, fonts, headers: { "cache-control": "public, max-age=30, s-maxage=30" } },

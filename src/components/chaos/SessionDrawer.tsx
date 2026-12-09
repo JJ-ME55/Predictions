@@ -95,6 +95,9 @@ export function SessionDrawer({
                 {c.status !== "failed" ? (
                   <ShareButton
                     legs={c.legs.map((l) => ({ eventId: l.eventId, marketId: l.marketId, isYes: true }))}
+                    owner={c.mode === "live" ? c.owner : null}
+                    tx={c.mode === "live" ? c.signature : null}
+                    order={c.mode === "live" ? c.orderId : null}
                     text={`My ${c.legs.length}-leg combo on Evens pays ${fmtMult(c.payout / c.stake)}. Take it or fade it:`}
                     className="h-7 px-2 text-[11px]"
                   />

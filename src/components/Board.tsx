@@ -132,6 +132,20 @@ function SportTabs({
   );
 }
 
+/** The tape: every real fill on a live game, from Jupiter's public trades feed. */
+function TapeStrip() {
+  return (
+    <Link href="/tape" className="group mt-2 flex items-center justify-between gap-3 rounded-xl border border-line px-4 py-2.5 text-sm transition-colors hover:border-line-strong">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span className="live-dot h-2 w-2 shrink-0 rounded-full bg-live" />
+        <span className="display whitespace-nowrap text-xl font-bold leading-none text-fg">The tape</span>
+        <span className="truncate text-dim">real fills on live games, as they land</span>
+      </span>
+      <span className="shrink-0 text-dim group-hover:text-fg">→</span>
+    </Link>
+  );
+}
+
 export function Board() {
   const owner = useSyncExternalStore(subscribe, getOwner, getServerOwner);
   const { positions, scores, board } = useGameday(owner);
@@ -167,6 +181,7 @@ export function Board() {
       <div className="mt-4">
         <ChaosHero live={liveNow.data?.count} crests={liveNow.data?.crests ?? []} />
       </div>
+      <TapeStrip />
 
       {owner ? (
         <section className="mt-6">

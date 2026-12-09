@@ -308,4 +308,6 @@ export interface ComboRecord {
   signature?: string | null;
   error?: string | null;
   orderId?: string | null;
+  /** The wallet that funded it, for the receipt link. */
+  owner?: string | null;
 }
