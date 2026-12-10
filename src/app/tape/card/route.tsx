@@ -16,7 +16,7 @@ const LIVE = "#ff8c1a";
 const CARD = "#141c28";
 
 export async function GET() {
-  const [tape, font] = await Promise.all([loadTape(5), readFile(join(process.cwd(), "public/fonts/BigShoulders-800.ttf"))]);
+  const [tape, font] = await Promise.all([loadTape(4), readFile(join(process.cwd(), "public/fonts/BigShoulders-800.ttf"))]);
   const fonts = [{ name: "Big Shoulders", data: font, style: "normal" as const, weight: 800 as const }];
   return new ImageResponse(
     (
@@ -35,13 +35,13 @@ export async function GET() {
             {tape.liveGames} LIVE
           </div>
         </div>
-        <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 72, fontWeight: 800, lineHeight: 0.95, textTransform: "uppercase", marginTop: 22 }}>Fills on live games</div>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, background: CARD, borderRadius: 28, marginTop: 22, padding: "6px 36px" }}>
+        <div style={{ display: "flex", fontFamily: "Big Shoulders", fontSize: 64, fontWeight: 800, lineHeight: 0.95, textTransform: "uppercase", marginTop: 18 }}>Fills on live games</div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, background: CARD, borderRadius: 28, marginTop: 18, padding: "6px 36px" }}>
           {tape.rows.length === 0 ? (
             <div style={{ display: "flex", flex: 1, alignItems: "center", fontSize: 28, color: DIM }}>{tape.unavailable ? "Jupiter's feed is unavailable right now." : "Quiet for a few minutes."}</div>
           ) : (
             tape.rows.map((r, i) => (
-              <div key={r.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 0", borderTop: i ? "2px solid #1f2a3a" : "none" }}>
+              <div key={r.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 0", borderTop: i ? "2px solid #1f2a3a" : "none" }}>
                 <div style={{ display: "flex", flexDirection: "column", maxWidth: 820 }}>
                   <div style={{ display: "flex", fontSize: 30, lineHeight: 1.1 }}>
                     <span style={{ color: DIM }}>{shortKey(r.owner)}</span>
